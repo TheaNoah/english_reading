@@ -1,0 +1,42 @@
+<!-- 在用户列表的每一行中添加 -->
+<td>
+    {% if request.user.is_superuser %}
+        {% if user.is_superuser %}
+            <span class="badge badge-danger">超级用户</span>
+        {% elif user.is_staff %}
+            <span class="badge badge-success">管理员</span>
+            <form method="post" action="{% url 'accounts:revoke_admin' user.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-warning" 
+                        onclick="return confirm('确定要撤销 {{ user.username }} 的管理员权限吗？')">
+                    撤销权限
+                </button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'accounts:set_admin' user.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-primary" 
+                        onclick="return confirm('确定要将 {{ user.username }} 设置为管理员吗？')">
+                    设为管理员
+                </button>
+            </form>
+        {% endif %}
+    {% else %}
+        {% if user.is_staff %}
+            <span class="badge badge-success">管理员</span>
+        {% endif %}
+    {% endif %}
+    
+    <!-- 原有的冻结/激活按钮 -->
+    {% if user.is_active %}
+        <form method="post" action="{% url 'admin_panel:freeze_user' user.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-danger">冻结</button>
+        </form>
+    {% else %}
+        <form method="post" action="{% url 'admin_panel:activate_user' user.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-success">激活</button>
+        </form>
+    {% endif %}
+</td>

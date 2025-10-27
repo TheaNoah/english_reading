@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}首页 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated %}
+    <!-- 已登录用户看到个性化欢迎信息 -->
+    {% if user.is_staff %}
+    <div class="alert alert-danger">
+        <h4><i class="bi bi-shield-check"></i> 欢迎，管理员 {{ user.username }}！</h4>
+        <p>您是 <strong>系统管理员</strong>，拥有系统最高权限，可以管理用户、课程、资源、支付等所有功能。</p>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-danger btn-lg">
+            <i class="bi bi-speedometer2"></i> 进入管理后台
+        </a>
+        <a href="{% url 'courses:list' %}" class="btn btn-outline-danger">浏览课程</a>
+    </div>
+    {% elif user.role == 'student' %}
+    <div class="alert alert-info">
+        <h4><i class="bi bi-person-check"></i> 欢迎，{{ user.username }}！</h4>
+        <p>您是 <strong>学生</strong>，可以查看课程、提交作业、查看成绩。</p>
+        <a href="{% url 'courses:list' %}" class="btn btn-primary">浏览课程</a>
+        <a href="{% url 'assignments:list' %}" class="btn btn-outline-primary">我的作业</a>
+    </div>
+    {% elif user.role == 'parent' %}
+    <div class="alert alert-success">
+        <h4><i class="bi bi-people"></i> 欢迎，{{ user.username }}！</h4>
+        <p>您是 <strong>家长</strong>，可以关联孩子、查看孩子的学习情况。</p>
+        <a href="{% url 'accounts:link_student' %}" class="btn btn-success">我的孩子</a>
+        <a href="{% url 'courses:list' %}" class="btn btn-outline-success">浏览课程</a>
+    </div>
+    {% elif user.role == 'teacher' %}
+    <div class="alert alert-warning">
+        <h4><i class="bi bi-person-badge"></i> 欢迎，{{ user.username }}！</h4>
+        <p>您是 <strong>教师</strong>，可以管理课程、布置作业、查看学生进度。</p>
+        <a href="{% url 'assignments:list' %}" class="btn btn-warning">作业管理</a>
+        <a href="{% url 'courses:list' %}" class="btn btn-outline-warning">我的课程</a>
+    </div>
+    {% endif %}
+{% endif %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="jumbotron jumbotron-fluid bg-primary text-white rounded p-5 mb-4">
+            <div class="container">
+                <h1 class="display-4">
+                    {% if user.is_authenticated %}
+                        欢迎回来
+                    {% else %}
+                        欢迎来到英语阅读馆
+                    {% endif %}
+                </h1>
+                <p class="lead">培养孩子们的英语阅读兴趣，提升英语能力</p>
+                <a href="{% url 'courses:list' %}" class="btn btn-light btn-lg">浏览课程</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-book"></i> 丰富课程</h5>
+                <p class="card-text">涵盖小学到初中的英语阅读课程，内容丰富，循序渐进。</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-clipboard-check"></i> 作业系统</h5>
+                <p class="card-text">完善的作业提交和批改系统，及时反馈学习效果。</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-graph-up"></i> 学习跟踪</h5>
+                <p class="card-text">实时跟踪学习进度，数据分析帮助提升成绩。</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

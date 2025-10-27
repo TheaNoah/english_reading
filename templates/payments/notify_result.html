@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}支付回调结果{% endblock %}
+
+{% block content %}
+<h2>支付回调结果</h2>
+{% if ok %}
+    <div class="alert alert-success">回调处理成功</div>
+{% else %}
+    <div class="alert alert-danger">回调处理失败：{{ message }}</div>
+{% endif %}
+<a href="{% url 'payments:invoice_list' %}" class="btn btn-primary">返回订单列表</a>
+{% endblock %}
+
+
+
+
+
+
+
+
+

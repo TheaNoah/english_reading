@@ -1,0 +1,40 @@
+/* 自定义样式 - 注册和登录页面 */
+
+/* 表单容器居中 */
+.card-body form {
+    text-align: center;
+}
+
+/* 输入框左对齐 */
+.card-body form .form-group,
+.card-body form .form-control,
+.card-body form label {
+    text-align: left;
+}
+
+/* 提交按钮居中且全宽 */
+.card-body form button[type="submit"] {
+    margin-top: 1rem;
+    width: 100%;
+}
+
+/* 表单字段对齐 */
+.card-body form .row {
+    justify-content: flex-start;
+}
+
+/* 确保按钮在中间 */
+.card-body form .btn {
+    display: block;
+    margin: 1rem auto;
+}
+
+
+
+
+
+
+
+
+
+

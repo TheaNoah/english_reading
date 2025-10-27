@@ -1,0 +1,533 @@
+{% extends 'base.html' %}
+
+{% block title %}管理后台 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-dashboard {
+        background: #f5f7fa;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-bottom: 1rem;
+    }
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0.5rem 0;
+    }
+    .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    .module-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .module-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+    .module-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #ecf0f1;
+    }
+    .module-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-right: 1rem;
+        color: white;
+    }
+    .module-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin: 0;
+    }
+    .module-description {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+    .module-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .module-btn {
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+        border: none;
+    }
+    .module-btn-primary {
+        background: #3498db;
+        color: white;
+    }
+    .module-btn-primary:hover {
+        background: #2980b9;
+        color: white;
+    }
+    .module-btn-secondary {
+        background: #95a5a6;
+        color: white;
+    }
+    .module-btn-secondary:hover {
+        background: #7f8c8d;
+        color: white;
+    }
+    .module-btn-success {
+        background: #27ae60;
+        color: white;
+    }
+    .module-btn-success:hover {
+        background: #229954;
+        color: white;
+    }
+    .module-btn-warning {
+        background: #f39c12;
+        color: white;
+    }
+    .module-btn-warning:hover {
+        background: #e67e22;
+        color: white;
+    }
+    .alert-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+    .alert-badge-danger {
+        background: #e74c3c;
+        color: white;
+    }
+    .alert-badge-warning {
+        background: #f39c12;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="mb-0">
+                <i class="bi bi-shield-check"></i> 管理后台
+            </h1>
+            <div>
+                <span class="text-muted">欢迎，{{ user.username }}</span>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+<div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="bi bi-people text-white"></i>
+                    </div>
+                    <div class="stat-value">{{ stats.total_users }}</div>
+                    <div class="stat-label">用户总数</div>
+                    <div class="mt-2">
+                        <small class="text-muted">学生: {{ stats.total_students }} | 教师: {{ stats.total_teachers }} | 家长: {{ stats.total_parents }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <i class="bi bi-book text-white"></i>
+                    </div>
+                    <div class="stat-value">{{ stats.total_courses }}</div>
+                    <div class="stat-label">课程总数</div>
+                    <div class="mt-2">
+                        <small class="text-muted">启用: {{ stats.active_courses }} | 待审核: {{ stats.pending_courses }}</small>
+            </div>
+        </div>
+    </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <i class="bi bi-cart-check text-white"></i>
+                    </div>
+                    <div class="stat-value">{{ stats.total_enrollments }}</div>
+                    <div class="stat-label">报名总数</div>
+                    <div class="mt-2">
+                        <small class="text-muted">已付款: {{ stats.paid_enrollments }} | 待付款: {{ stats.pending_enrollments }}</small>
+            </div>
+        </div>
+    </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                        <i class="bi bi-currency-yen text-white"></i>
+                    </div>
+                    <div class="stat-value">¥{{ stats.total_amount|floatformat:0 }}</div>
+                    <div class="stat-label">总营收</div>
+                    <div class="mt-2">
+                        <small class="text-muted">近30天: ¥{{ stats.recent_revenue|floatformat:0 }}</small>
+                    </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- 快速操作 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <h3 class="module-title">快速操作</h3>
+                    </div>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:user_management' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-person-plus"></i> 审核用户注册
+                        </a>
+                        <a href="{% url 'admin_panel:course_approval' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-check-circle"></i> 审核课程申请
+                            {% if stats.pending_courses > 0 %}
+                            <span class="alert-badge alert-badge-danger">{{ stats.pending_courses }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'admin_panel:resource_approval' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-file-check"></i> 审核教学资源
+                            {% if stats.pending_resources > 0 %}
+                            <span class="alert-badge alert-badge-warning">{{ stats.pending_resources }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{% url 'admin_panel:enrollment_report' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> 导出报名报表
+                        </a>
+                        <a href="{% url 'admin_panel:finance_report' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-graph-up"></i> 财务统计报表
+                        </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+        <!-- 权限模块 -->
+<div class="row">
+            <!-- 一、用户注册与权限管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <h3 class="module-title">一、用户注册与权限管理</h3>
+                    </div>
+                    <p class="module-description">
+                        审核与管理用户注册信息，创建、修改、冻结、删除用户账号，查看用户基本资料与登录记录
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'user' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-person-lines-fill"></i> 用户管理
+                        </a>
+                        <a href="{% url 'admin_panel:user_management' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-shield-check"></i> 审核注册
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'studentprofile' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-person-badge"></i> 学生档案
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'teacherprofile' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-person-workspace"></i> 教师档案
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'parentstudentrelation' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-diagram-3"></i> 家长关系
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 二、课程设置与报名管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <i class="bi bi-book"></i>
+                        </div>
+                        <h3 class="module-title">二、课程设置与报名管理</h3>
+                    </div>
+                    <p class="module-description">
+                        维护课程信息，审核课程申请，查看并管理学生报名信息，导出报名统计报表
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'course' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-journal-text"></i> 课程管理
+                        </a>
+                        <a href="{% url 'admin_panel:course_approval' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-check-circle"></i> 审核课程
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'enrollment' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-clipboard-check"></i> 报名管理
+                        </a>
+                        <a href="{% url 'admin_panel:enrollment_report' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> 报名报表
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'courseschedule' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-calendar-event"></i> 课程安排
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三、课程内容与资源管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <i class="bi bi-folder"></i>
+                        </div>
+                        <h3 class="module-title">三、课程内容与资源管理</h3>
+                    </div>
+                    <p class="module-description">
+                        审核教师上传的教学资源，删除违规或过期资源，管理课程与资源关联关系
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'resource' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-file-earmark"></i> 资源管理
+                        </a>
+                        <a href="{% url 'admin_panel:resource_approval' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-file-check"></i> 审核资源
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'resourcecategory' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-tags"></i> 资源分类
+                        </a>
+                        <a href="{% url 'admin_panel:resource_statistics' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-bar-chart"></i> 资源统计
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 四、学习进度与作业管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                            <i class="bi bi-clipboard-data"></i>
+                        </div>
+                        <h3 class="module-title">四、学习进度与作业管理</h3>
+                    </div>
+                    <p class="module-description">
+                        查看学生学习进度、作业提交与批改情况，调整异常数据，生成学习进度分析报表
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'assignment' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-journal-check"></i> 作业管理
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'submission' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-send"></i> 提交记录
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'grade' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-star"></i> 成绩管理
+                        </a>
+                        <a href="{% url 'admin_panel:learning_progress' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-graph-up-arrow"></i> 进度报表
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 五、收费与支付管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                            <i class="bi bi-wallet2"></i>
+                        </div>
+                        <h3 class="module-title">五、收费与支付管理</h3>
+                    </div>
+                    <p class="module-description">
+                        查看支付记录，审核支付异常，生成财务汇总与报表（课程收入、月度收支、未缴费名单）
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'invoice' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-receipt"></i> 订单管理
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'transaction' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-credit-card"></i> 交易记录
+                        </a>
+                        <a href="{% url 'admin_panel:finance_report' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-graph-up"></i> 财务报表
+                        </a>
+                        <a href="{% url 'admin_panel:payment_audit' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-exclamation-triangle"></i> 异常审核
+                        </a>
+                        <a href="{% url 'admin_panel:model_list' 'callbacklog' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-journal-text"></i> 回调日志
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 六、成绩统计与分析 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);">
+                            <i class="bi bi-bar-chart-line"></i>
+                        </div>
+                        <h3 class="module-title">六、成绩统计与分析</h3>
+                    </div>
+                    <p class="module-description">
+                        查看各课程平均成绩、优秀率、通过率，教师教学效果对比，学生成绩趋势分析
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:grade_statistics' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-graph-up"></i> 成绩统计
+                        </a>
+                        <a href="{% url 'admin_panel:teacher_performance' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-person-workspace"></i> 教师对比
+                        </a>
+                        <a href="{% url 'admin_panel:grade_trend' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-trending-up"></i> 趋势分析
+                        </a>
+                        <a href="{% url 'admin_panel:grade_report' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-file-earmark-pdf"></i> 导出报表
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 七、通知与提醒管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                            <i class="bi bi-bell"></i>
+                        </div>
+                        <h3 class="module-title">七、通知与提醒管理</h3>
+            </div>
+                    <p class="module-description">
+                        统一发布系统通知与公告，查看历史通知记录，支持群发与定向通知
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:model_list' 'notification' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-envelope"></i> 通知管理
+                        </a>
+                        <a href="{% url 'admin_panel:notification_create' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-plus-circle"></i> 发布通知
+                        </a>
+                        <a href="{% url 'admin_panel:notification_history' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-clock-history"></i> 历史记录
+                        </a>
+                        <a href="{% url 'admin_panel:notification_bulk' %}" class="module-btn module-btn-warning">
+                            <i class="bi bi-send"></i> 群发通知
+                        </a>
+            </div>
+        </div>
+    </div>
+
+            <!-- 八、教师评价与反馈管理 -->
+            <div class="col-md-6 mb-3">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+                            <i class="bi bi-chat-dots"></i>
+                        </div>
+                        <h3 class="module-title">八、教师评价与反馈管理</h3>
+            </div>
+                    <p class="module-description">
+                        查看评价与反馈记录，屏蔽或删除不当评价，生成教师绩效考核统计报表
+                    </p>
+                    <div class="module-actions">
+                        <a href="{% url 'admin_panel:feedback_management' %}" class="module-btn module-btn-primary">
+                            <i class="bi bi-chat-left-text"></i> 评价管理
+                        </a>
+                        <a href="{% url 'admin_panel:feedback_statistics' %}" class="module-btn module-btn-success">
+                            <i class="bi bi-bar-chart"></i> 评价统计
+                        </a>
+                        <a href="{% url 'admin_panel:teacher_evaluation' %}" class="module-btn module-btn-secondary">
+                            <i class="bi bi-person-check"></i> 绩效考核
+                        </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+        <!-- 最近活动 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="module-card">
+                    <div class="module-header">
+                        <div class="module-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <h3 class="module-title">最近活动</h3>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <div class="stat-value text-primary">{{ stats.recent_users }}</div>
+                                <div class="stat-label">近30天新用户</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <div class="stat-value text-success">{{ stats.recent_courses }}</div>
+                                <div class="stat-label">近30天新课程</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <div class="stat-value text-info">{{ stats.recent_enrollments }}</div>
+                                <div class="stat-label">近30天新报名</div>
+                            </div>
+            </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <div class="stat-value text-warning">¥{{ stats.recent_revenue|floatformat:0 }}</div>
+                                <div class="stat-label">近30天营收</div>
+            </div>
+        </div>
+    </div>
+            </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

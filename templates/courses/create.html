@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}编辑课程{% else %}发布课程{% endif %} - 中小学生课外英语阅读馆{% endblock %}
+
+{% block extra_css %}
+<style>
+    .course-form-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .form-section-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-label {
+        font-weight: 500;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+    .form-control, .form-select {
+        border-radius: 6px;
+        border: 1px solid #ced4da;
+        padding: 0.6rem 0.75rem;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+    .form-textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+    .form-check-input {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: 0.3rem;
+    }
+    .form-check-label {
+        margin-left: 0.5rem;
+        font-weight: 500;
+    }
+    .btn-submit {
+        padding: 0.75rem 2rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 6px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .course-code-display {
+        background: #e9ecef;
+        padding: 0.75rem;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+        color: #495057;
+    }
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="course-form-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="bi bi-book-half"></i> {% if is_edit %}编辑课程{% else %}发布课程{% endif %}
+        </h2>
+    </div>
+
+    <form method="post" class="needs-validation" novalidate>
+        {% csrf_token %}
+        
+        <!-- 基本信息 -->
+        <div class="form-section">
+            <div class="form-section-title">
+                <i class="bi bi-info-circle"></i> 基本信息
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ form.title.id_for_label }}" class="form-label">
+                    {{ form.title.label }} <span class="text-danger">*</span>
+                </label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                    <div class="text-danger small">{{ form.title.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">课程编号</label>
+                <div class="course-code-display">
+                    <i class="bi bi-hash"></i> <span id="course-code-preview">系统自动生成</span>
+                </div>
+                <div class="help-text">课程编号将在保存时由系统自动生成，确保唯一性</div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}" class="form-label">
+                    {{ form.description.label }} <span class="text-danger">*</span>
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="text-danger small">{{ form.description.errors }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 课程设置 -->
+        <div class="form-section">
+            <div class="form-section-title">
+                <i class="bi bi-gear"></i> 课程设置
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.grade_level.id_for_label }}" class="form-label">
+                            {{ form.grade_level.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.grade_level }}
+                        {% if form.grade_level.errors %}
+                            <div class="text-danger small">{{ form.grade_level.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.difficulty.id_for_label }}" class="form-label">
+                            {{ form.difficulty.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.difficulty }}
+                        {% if form.difficulty.errors %}
+                            <div class="text-danger small">{{ form.difficulty.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.price.id_for_label }}" class="form-label">
+                            {{ form.price.label }} <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">¥</span>
+                            {{ form.price }}
+                        </div>
+                        {% if form.price.errors %}
+                            <div class="text-danger small">{{ form.price.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.duration_hours.id_for_label }}" class="form-label">
+                            {{ form.duration_hours.label }} <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            {{ form.duration_hours }}
+                            <span class="input-group-text">小时</span>
+                        </div>
+                        {% if form.duration_hours.errors %}
+                            <div class="text-danger small">{{ form.duration_hours.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.max_students.id_for_label }}" class="form-label">
+                            {{ form.max_students.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.max_students }}
+                        {% if form.max_students.errors %}
+                            <div class="text-danger small">{{ form.max_students.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间安排 -->
+        <div class="form-section">
+            <div class="form-section-title">
+                <i class="bi bi-calendar"></i> 时间安排
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.start_date.id_for_label }}" class="form-label">
+                            {{ form.start_date.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}
+                            <div class="text-danger small">{{ form.start_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.end_date.id_for_label }}" class="form-label">
+                            {{ form.end_date.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.end_date }}
+                        {% if form.end_date.errors %}
+                            <div class="text-danger small">{{ form.end_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 状态设置 -->
+        <div class="form-section">
+            <div class="form-section-title">
+                <i class="bi bi-toggle-on"></i> 状态设置
+            </div>
+            
+            <div class="form-check form-switch">
+                {{ form.is_active }}
+                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                    {{ form.is_active.label }}
+                </label>
+                {% if form.is_active.errors %}
+                    <div class="text-danger small">{{ form.is_active.errors }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 提交按钮 -->
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'courses:my' %}" class="btn btn-secondary btn-lg">
+                <i class="bi bi-arrow-left"></i> 返回我的课程
+            </a>
+            <button type="submit" class="btn btn-primary btn-submit">
+                <i class="bi bi-check-circle"></i> {% if is_edit %}保存修改{% else %}发布课程{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // 为日期字段添加日期选择器类型
+    document.addEventListener('DOMContentLoaded', function() {
+        const startDate = document.getElementById('{{ form.start_date.id_for_label }}');
+        const endDate = document.getElementById('{{ form.end_date.id_for_label }}');
+        if (startDate && !startDate.type) {
+            startDate.type = 'date';
+        }
+        if (endDate && !endDate.type) {
+            endDate.type = 'date';
+        }
+        
+        // 如果是编辑模式，显示现有课程编号
+        {% if is_edit and course.course_code %}
+            document.getElementById('course-code-preview').textContent = '{{ course.course_code }}';
+        {% endif %}
+    });
+</script>
+{% endblock %}
+
+
+
+
+

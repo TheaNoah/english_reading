@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}作业详情 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>{{ assignment.title }}</h3>
+    </div>
+    <div class="card-body">
+        <p>{{ assignment.description }}</p>
+        
+        <dl class="row">
+            <dt class="col-sm-3">课程</dt>
+            <dd class="col-sm-9">{{ assignment.course.title }}</dd>
+            
+            <dt class="col-sm-3">截止时间</dt>
+            <dd class="col-sm-9">{{ assignment.due_date }}</dd>
+            
+            <dt class="col-sm-3">总分</dt>
+            <dd class="col-sm-9">{{ assignment.total_points }}</dd>
+        </dl>
+        
+        {% if user.role == 'student' and submission %}
+            <hr>
+            <h5>我的提交</h5>
+            <p>{{ submission.content }}</p>
+            {% if submission.attachment %}
+                <p><a href="{{ submission.attachment.url }}" target="_blank">下载附件</a></p>
+            {% endif %}
+            
+            {% if grade %}
+                <hr>
+                <h5>成绩与反馈</h5>
+                <p><strong>得分: {{ grade.score }} / {{ assignment.total_points }}</strong></p>
+                <p>{{ grade.feedback }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+

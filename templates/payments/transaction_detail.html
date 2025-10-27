@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}交易详情 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>交易详情</h2>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <p>订单：#{{ invoice.id }}</p>
+    <p>课程：{{ invoice.course.title }}</p>
+    <p>状态：{{ invoice.get_status_display }}</p>
+    <p>商户单号：{{ invoice.out_trade_no|default:'-' }}</p>
+    <p>支付网关：{{ invoice.gateway|default:'-' }}</p>
+    <p>支付链接：{% if invoice.payment_url %}<a href="{{ invoice.payment_url }}" target="_blank">{{ invoice.payment_url }}</a>{% else %}-{% endif %}</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h5>交易记录</h5>
+    {% if tx %}
+      <p>支付方式：{{ tx.get_payment_method_display }}</p>
+      <p>交易号：{{ tx.transaction_id }}</p>
+      <p>时间：{{ tx.created_at }}</p>
+    {% else %}
+      <div class="alert alert-info">暂无交易记录</div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+
+

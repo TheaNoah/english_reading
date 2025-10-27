@@ -1,0 +1,12 @@
+Django>=4.2,<5.0
+mysqlclient
+pymysql
+django-extensions
+python-decouple
+Pillow
+django-crispy-forms
+crispy-bootstrap5
+django-filter
+reportlab
+openpyxl
+cryptography

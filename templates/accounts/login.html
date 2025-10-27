@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}登录 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white text-center">
+                <h3 class="mb-0"><i class="bi bi-box-arrow-in-right"></i> 用户登录</h3>
+            </div>
+            <div class="card-body">
+                {% crispy form %}
+                <hr>
+                <p class="text-center">还没有账号？ <a href="{% url 'accounts:register' %}">立即注册</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 确保表单和按钮居中 */
+.card-body form {
+    text-align: center;
+}
+
+.card-body form > div {
+    text-align: left;
+    margin-bottom: 1rem;
+}
+
+.card-body form button {
+    margin-top: 1rem;
+}
+</style>
+{% endblock %}
+
+

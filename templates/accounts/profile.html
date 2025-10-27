@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}个人资料 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>{{ user.username }}</h5>
+                <p class="text-muted">{{ user.get_role_display }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <h4>个人信息</h4>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3">用户名</dt>
+                    <dd class="col-sm-9">{{ user.username }}</dd>
+                    
+                    <dt class="col-sm-3">邮箱</dt>
+                    <dd class="col-sm-9">{{ user.email }}</dd>
+                    
+                    <dt class="col-sm-3">角色</dt>
+                    <dd class="col-sm-9">{{ user.get_role_display }}</dd>
+                    
+                    <dt class="col-sm-3">手机号</dt>
+                    <dd class="col-sm-9">{{ user.phone|default:"未设置" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

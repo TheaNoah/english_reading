@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}编辑{% else %}新增{% endif %}{{ model_verbose }} - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>{% if object %}编辑{% else %}新增{% endif %}{{ model_verbose }}</h2>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a href="{% url 'admin_panel:model_list' model_name %}" class="btn btn-secondary">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+

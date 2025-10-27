@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}删除{{ model_verbose }} - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>删除{{ model_verbose }}</h2>
+
+<div class="card">
+    <div class="card-body">
+        <p>确定要删除该{{ model_verbose }}吗？</p>
+        <p><strong>{{ object }}</strong></p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">确认删除</button>
+            <a href="{% url 'admin_panel:model_list' model_name %}" class="btn btn-secondary">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+

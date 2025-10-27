@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}关联孩子 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2><i class="bi bi-people"></i> 我的孩子</h2>
+        
+        <!-- 关联孩子表单 -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-person-plus"></i> 关联孩子</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="student_username" class="form-label">学生用户名</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="student_username" 
+                               name="student_username" 
+                               placeholder="请输入孩子的用户名"
+                               required>
+                        <small class="form-text text-muted">
+                            请输入您孩子注册时使用的用户名
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="relationship" class="form-label">关系</label>
+                        <select class="form-select" id="relationship" name="relationship" required>
+                            <option value="parent">家长</option>
+                            <option value="guardian">监护人</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> 关联孩子
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 已关联的孩子列表 -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">已关联的孩子 ({{ linked_students|length }})</h4>
+            </div>
+            <div class="card-body">
+                {% if linked_students %}
+                    <div class="list-group">
+                        {% for student in linked_students %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <div>
+                                    <h5 class="mb-1">
+                                        <i class="bi bi-person-circle"></i> {{ student.username }}
+                                    </h5>
+                                    <p class="mb-1">
+                                        <i class="bi bi-envelope"></i> {{ student.email }}
+                                        {% if student.grade %}
+                                            | <i class="bi bi-mortarboard"></i> {{ student.grade }}
+                                        {% endif %}
+                                    </p>
+                                    <small class="text-muted">
+                                        <i class="bi bi-link-45deg"></i> 关系: {{ student.relationship }}
+                                        | <i class="bi bi-calendar"></i> 关联时间: {{ student.created_at|date:"Y-m-d H:i" }}
+                                    </small>
+                                </div>
+                                <div>
+                                    <a href="{% url 'accounts:unlink_student' student.relation_id %}" 
+                                       class="btn btn-sm btn-outline-danger"
+                                       onclick="return confirm('确定要取消与 {{ student.username }} 的关联吗？')">
+                                        <i class="bi bi-unlink"></i> 取消关联
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 暂无已关联的孩子，请在上面输入孩子的用户名进行关联。
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- 提示信息 -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> 使用说明</h5>
+            </div>
+            <div class="card-body">
+                <h6>如何关联孩子？</h6>
+                <ol>
+                    <li>确保您的孩子已经注册了学生账号</li>
+                    <li>在"学生用户名"输入框中输入孩子的用户名</li>
+                    <li>选择您与孩子的关系（家长/监护人）</li>
+                    <li>点击"关联孩子"按钮</li>
+                </ol>
+                
+                <hr>
+                
+                <h6>关联后可以：</h6>
+                <ul>
+                    <li>查看孩子的学习进度</li>
+                    <li>查看孩子的作业完成情况</li>
+                    <li>查看孩子的考试成绩</li>
+                    <li>查看孩子的课程报名情况</li>
+                </ul>
+                
+                <hr>
+                
+                <div class="alert alert-warning mb-0">
+                    <small>
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        请注意：用户名必须是准确的，区分大小写。
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}扫码支付 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>扫码支付</h2>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <p>订单：#{{ invoice.id }} | 金额：<strong class="text-primary">¥{{ invoice.amount }}</strong></p>
+        <p>网关：{{ invoice.gateway|default:'-' }}</p>
+        {% if payment_url %}
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={{ payment_url|urlencode }}" alt="QR" />
+          <p class="text-muted mt-2"><small>请使用 {{ invoice.gateway|default:'支付工具' }} 扫码完成支付</small></p>
+        {% else %}
+          <div class="alert alert-warning">未生成支付链接，请返回订单列表重新下单</div>
+        {% endif %}
+      </div>
+      <div class="col-md-6">
+        {% if settings.PAYMENT_SANDBOX %}
+          <div class="alert alert-warning">当前为沙箱模式，仅供个人测试，不会真实扣款。</div>
+        {% endif %}
+        <div id="statusBox" class="alert alert-info">正在等待支付完成...</div>
+        <a href="{% url 'payments:invoice_list' %}" class="btn btn-secondary">返回订单列表</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const poll = async () => {
+    try {
+      const resp = await fetch("{% url 'payments:invoice_status' invoice.id %}");
+      const data = await resp.json();
+      if (data.status === 'paid') {
+        document.getElementById('statusBox').className = 'alert alert-success';
+        document.getElementById('statusBox').innerText = '支付成功！';
+        return;
+      } else if (data.status === 'cancelled' || data.status === 'refunded') {
+        document.getElementById('statusBox').className = 'alert alert-secondary';
+        document.getElementById('statusBox').innerText = '订单已取消/退款';
+        return;
+      }
+    } catch (e) {}
+    setTimeout(poll, 2000);
+  };
+  poll();
+</script>
+{% endblock %}
+
+

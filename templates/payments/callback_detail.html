@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}回调详情 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>回调详情</h2>
+
+<div class="card">
+  <div class="card-body">
+    <p>网关：{{ log.gateway }}</p>
+    <p>商户单号：{{ log.out_trade_no }}</p>
+    <p>时间：{{ log.created_at }}</p>
+    <p>验签：{% if log.is_valid %}<span class="badge bg-success">通过{% else %}<span class="badge bg-danger">失败{% endif %}</span></p>
+    <p>处理：{% if log.processed %}<span class="badge bg-primary">已处理{% else %}<span class="badge bg-secondary">未处理{% endif %}</span></p>
+    <hr>
+    <pre style="white-space: pre-wrap;">{{ log.payload }}</pre>
+    <a href="{% url 'payments:callback_list' %}" class="btn btn-secondary mt-3">返回列表</a>
+  </div>
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+
+

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}订单详情 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>订单详情</h2>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <h5>订单 #{{ invoice.id }}</h5>
+        <p>课程：{{ invoice.course.title }}</p>
+        <p>学生：{{ invoice.student.username }}</p>
+        <p>金额：<strong class="text-primary">¥{{ invoice.amount }}</strong></p>
+        <p>状态：<span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'pending' %}warning{% else %}secondary{% endif %}">{{ invoice.get_status_display }}</span></p>
+        {% if invoice.out_trade_no %}
+          <p class="text-muted">商户单号：{{ invoice.out_trade_no }}</p>
+        {% endif %}
+        {% if invoice.gateway %}
+          <p class="text-muted">支付网关：{{ invoice.gateway }}</p>
+        {% endif %}
+      </div>
+      <div class="col-md-6 text-end">
+        <a href="{% url 'payments:invoice_list' %}" class="btn btn-secondary">返回订单列表</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+
+

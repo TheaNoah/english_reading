@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ model_verbose }}管理 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>{{ model_verbose }}管理</h2>
+    <a href="{% url 'admin_panel:model_create' model_name %}" class="btn btn-primary">新增</a>
+</div>
+
+<!-- 搜索和筛选 -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="搜索..." value="{{ search }}">
+            </div>
+            {% if filter_options %}
+            <div class="col-md-3">
+                <select name="filter" class="form-select">
+                    <option value="">全部</option>
+                    {% for field_name, choices in filter_options.items %}
+                        {% for value, label in choices %}
+                            <option value="{{ field_name }}" {% if filter_field == field_name %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="value" class="form-control" placeholder="筛选值" value="{{ filter_value }}">
+            </div>
+            {% endif %}
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">搜索</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 列表 -->
+<div class="card">
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    {% for field_name in config.list_display %}
+                        <th>{{ field_name|title }}</th>
+                    {% endfor %}
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for obj in objects %}
+                <tr>
+                    {% for field_name in config.list_display %}
+                        <td>
+                            {% if field_name == 'id' %}
+                                {{ obj.id }}
+                            {% elif field_name == 'username' %}
+                                {{ obj.username }}
+                            {% elif field_name == 'email' %}
+                                {{ obj.email }}
+                            {% elif field_name == 'role' %}
+                                {{ obj.get_role_display|default:obj.role }}
+                            {% elif field_name == 'phone' %}
+                                {{ obj.phone|default:'' }}
+                            {% elif field_name == 'is_staff' %}
+                                {% if obj.is_staff %}是{% else %}否{% endif %}
+                            {% elif field_name == 'is_active' %}
+                                {% if obj.is_active %}是{% else %}否{% endif %}
+                            {% elif field_name == 'title' %}
+                                {{ obj.title }}
+                            {% elif field_name == 'course_code' %}
+                                {{ obj.course_code|default:'' }}
+                            {% elif field_name == 'teacher' %}
+                                {{ obj.teacher.username }}
+                            {% elif field_name == 'grade_level' %}
+                                {{ obj.get_grade_level_display|default:obj.grade_level }}
+                            {% elif field_name == 'difficulty' %}
+                                {{ obj.get_difficulty_display|default:obj.difficulty }}
+                            {% elif field_name == 'price' %}
+                                ¥{{ obj.price }}
+                            {% elif field_name == 'status' %}
+                                {{ obj.get_status_display|default:obj.status }}
+                            {% elif field_name == 'amount' %}
+                                ¥{{ obj.amount }}
+                            {% elif field_name == 'gateway' %}
+                                {{ obj.gateway|default:'' }}
+                            {% elif field_name == 'created_at' %}
+                                {{ obj.created_at|date:"Y-m-d H:i" }}
+                            {% elif field_name == 'enrolled_at' %}
+                                {{ obj.enrolled_at|date:"Y-m-d H:i" }}
+                            {% elif field_name == 'student' %}
+                                {{ obj.student.username }}
+                            {% elif field_name == 'course' %}
+                                {{ obj.course.title }}
+                            {% elif field_name == 'user' %}
+                                {{ obj.user.username }}
+                            {% elif field_name == 'grade' %}
+                                {{ obj.get_grade_display|default:obj.grade }}
+                            {% elif field_name == 'school' %}
+                                {{ obj.school|default:'' }}
+                            {% elif field_name == 'parent_phone' %}
+                                {{ obj.parent_phone|default:'' }}
+                            {% elif field_name == 'parent' %}
+                                {{ obj.parent.username }}
+                            {% elif field_name == 'relationship' %}
+                                {{ obj.get_relationship_display|default:obj.relationship }}
+                            {% elif field_name == 'teaching_subjects' %}
+                                {{ obj.teaching_subjects|default:'' }}
+                            {% elif field_name == 'years_of_experience' %}
+                                {{ obj.years_of_experience }}
+                            {% elif field_name == 'day_of_week' %}
+                                {{ obj.get_day_of_week_display|default:obj.day_of_week }}
+                            {% elif field_name == 'start_time' %}
+                                {{ obj.start_time }}
+                            {% elif field_name == 'end_time' %}
+                                {{ obj.end_time }}
+                            {% elif field_name == 'classroom' %}
+                                {{ obj.classroom|default:'' }}
+                            {% elif field_name == 'payment_method' %}
+                                {{ obj.get_payment_method_display|default:obj.payment_method }}
+                            {% elif field_name == 'transaction_id' %}
+                                {{ obj.transaction_id|default:'' }}
+                            {% elif field_name == 'is_valid' %}
+                                {% if obj.is_valid %}是{% else %}否{% endif %}
+                            {% elif field_name == 'processed' %}
+                                {% if obj.processed %}是{% else %}否{% endif %}
+                            {% elif field_name == 'due_date' %}
+                                {{ obj.due_date|date:"Y-m-d" }}
+                            {% elif field_name == 'total_points' %}
+                                {{ obj.total_points }}
+                            {% elif field_name == 'submitted_at' %}
+                                {{ obj.submitted_at|date:"Y-m-d H:i" }}
+                            {% elif field_name == 'assignment' %}
+                                {{ obj.assignment.title }}
+                            {% elif field_name == 'score' %}
+                                {{ obj.score }}
+                            {% elif field_name == 'graded_by' %}
+                                {{ obj.graded_by.username }}
+                            {% elif field_name == 'category' %}
+                                {{ obj.category.name|default:'' }}
+                            {% elif field_name == 'resource_type' %}
+                                {{ obj.get_resource_type_display|default:obj.resource_type }}
+                            {% elif field_name == 'is_public' %}
+                                {% if obj.is_public %}是{% else %}否{% endif %}
+                            {% elif field_name == 'uploaded_by' %}
+                                {{ obj.uploaded_by.username }}
+                            {% elif field_name == 'notification_type' %}
+                                {{ obj.get_notification_type_display|default:obj.notification_type }}
+                            {% elif field_name == 'is_read' %}
+                                {% if obj.is_read %}是{% else %}否{% endif %}
+                            {% else %}
+                                {{ obj|default:'' }}
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                    <td>
+                        <a href="{% url 'admin_panel:model_detail' model_name obj.id %}" class="btn btn-sm btn-outline-primary">详情</a>
+                        <a href="{% url 'admin_panel:model_edit' model_name obj.id %}" class="btn btn-sm btn-outline-secondary">编辑</a>
+                        <a href="{% url 'admin_panel:model_delete' model_name obj.id %}" class="btn btn-sm btn-outline-danger">删除</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{{ config.list_display|length|add:1 }}" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <!-- 分页 -->
+        {% if objects.has_other_pages %}
+        <nav>
+            <ul class="pagination">
+                {% if objects.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ objects.previous_page_number }}">上一页</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">第 {{ objects.number }} / {{ objects.paginator.num_pages }} 页</span></li>
+                {% if objects.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ objects.next_page_number }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-3">返回管理后台</a>
+{% endblock %}
+

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}回调日志 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>回调日志</h2>
+
+<div class="list-group">
+  {% for log in logs %}
+    <a href="{% url 'payments:callback_detail' log.id %}" class="list-group-item list-group-item-action d-flex justify-content-between">
+      <div>
+        <strong>{{ log.gateway }}</strong> - {{ log.out_trade_no }}<br>
+        <small class="text-muted">{{ log.created_at }}</small>
+      </div>
+      <div>
+        {% if log.is_valid %}<span class="badge bg-success">验签通过</span>{% else %}<span class="badge bg-danger">验签失败</span>{% endif %}
+        {% if log.processed %}<span class="badge bg-primary">已处理</span>{% else %}<span class="badge bg-secondary">未处理</span>{% endif %}
+      </div>
+    </a>
+  {% empty %}
+    <div class="alert alert-info">暂无日志</div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+
+
+
+
+
+
+

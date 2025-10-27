@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}通知 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>通知</h2>
+
+<div class="row">
+    {% for notification in notifications %}
+    <div class="col-12 mb-3">
+        <div class="card {% if not notification.is_read %}border-primary{% endif %}">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-{{ notification.notification_type }}"></i>
+                    {{ notification.title }}
+                    {% if not notification.is_read %}<span class="badge bg-primary">新</span>{% endif %}
+                </h5>
+                <p class="card-text">{{ notification.content }}</p>
+                <p class="text-muted"><small>{{ notification.created_at }}</small></p>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">暂无通知</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+

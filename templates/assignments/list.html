@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}作业 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>作业列表</h2>
+
+<div class="row">
+    {% for assignment in assignments %}
+    <div class="col-12 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">{{ assignment.title }}</h5>
+                <p class="card-text">{{ assignment.description|truncatewords:30 }}</p>
+                <p class="text-muted">
+                    <small>
+                        课程: {{ assignment.course.title }} | 
+                        截止时间: {{ assignment.due_date }} | 
+                        总分: {{ assignment.total_points }}
+                    </small>
+                </p>
+                <a href="{% url 'assignments:detail' assignment.id %}" class="btn btn-primary">查看详情</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">暂无作业</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

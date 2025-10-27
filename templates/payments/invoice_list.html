@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}订单列表 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<h2>订单列表</h2>
+
+<div class="row">
+    {% for invoice in invoices %}
+    <div class="col-12 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>订单 #{{ invoice.id }}</h5>
+                        <p>{{ invoice.course.title }}</p>
+                        <a href="{% url 'payments:invoice_detail' invoice.id %}" class="btn btn-sm btn-outline-secondary">详情</a>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="text-primary mb-1"><strong>¥{{ invoice.amount }}</strong></p>
+                        {% if invoice.out_trade_no %}
+                        <small class="text-muted">单号: {{ invoice.out_trade_no }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-3 d-flex align-items-center gap-2">
+                        <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                            {{ invoice.get_status_display }}
+                        </span>
+                        {% if user.is_authenticated and user.role == 'student' %}
+                            {% if invoice.status == 'pending' %}
+                                <a href="{% url 'payments:pay_invoice' invoice.id %}" class="btn btn-sm btn-primary">模拟支付</a>
+                                <a href="{% url 'payments:cancel_invoice' invoice.id %}" class="btn btn-sm btn-outline-danger">取消</a>
+                                <a href="{% url 'payments:create_trade' invoice.id %}?gateway=alipay" class="btn btn-sm btn-outline-secondary">支付宝下单</a>
+                                <a href="{% url 'payments:create_trade' invoice.id %}?gateway=wechat" class="btn btn-sm btn-outline-secondary">微信下单</a>
+                                <a href="{% url 'payments:pay_page' invoice.id %}" class="btn btn-sm btn-outline-primary">扫码支付页</a>
+                            {% elif invoice.status == 'paid' %}
+                                <a href="{% url 'payments:refund_invoice' invoice.id %}" class="btn btn-sm btn-outline-warning">申请退款</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">暂无订单</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

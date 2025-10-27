@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}课程列表 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>课程列表</h2>
+    {% if user.is_authenticated and user.role == 'teacher' %}
+        <a href="{% url 'courses:create' %}" class="btn btn-primary">发布课程</a>
+    {% endif %}
+  </div>
+
+<!-- 搜索和筛选 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="搜索课程..." value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="grade" class="form-select">
+                    <option value="">全部年级</option>
+                    <option value="grade1-2" {% if grade == 'grade1-2' %}selected{% endif %}>小学低年级</option>
+                    <option value="grade3-6" {% if grade == 'grade3-6' %}selected{% endif %}>小学高年级</option>
+                    <option value="grade7-9" {% if grade == 'grade7-9' %}selected{% endif %}>初中</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="difficulty" class="form-select">
+                    <option value="">全部难度</option>
+                    <option value="basic" {% if difficulty == 'basic' %}selected{% endif %}>基础</option>
+                    <option value="intermediate" {% if difficulty == 'intermediate' %}selected{% endif %}>进阶</option>
+                    <option value="advanced" {% if difficulty == 'advanced' %}selected{% endif %}>高级</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">筛选</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 课程列表 -->
+<div class="row">
+    {% for course in courses %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">{{ course.title }}</h5>
+                <p class="card-text">{{ course.description|truncatewords:20 }}</p>
+                <p class="text-muted">
+                    <small>
+                        教师: {{ course.teacher.username }} | 
+                        年级: {{ course.get_grade_level_display }} | 
+                        难度: {{ course.get_difficulty_display }}
+                    </small>
+                </p>
+                <p class="text-primary"><strong>¥{{ course.price }}</strong></p>
+                <a href="{% url 'courses:detail' course.id %}" class="btn btn-outline-primary">查看详情</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">暂无课程</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+
