@@ -4,15 +4,15 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
 from .models import Resource
 from .forms import ResourceForm
 from courses.models import Course, Enrollment
+from accounts.models import ParentStudentRelation
 
 
 def resource_list(request):
     """资源列表（支持筛选）"""
-    resources = Resource.objects.all()
+    resources = Resource.objects.select_related('course', 'uploaded_by').all()
 
     # 筛选条件
     course_id = request.GET.get('course')
@@ -27,29 +27,39 @@ def resource_list(request):
         resources = resources.filter(resource_type=rtype)
 
     # 权限控制
+    available_courses = Course.objects.none()
     if not request.user.is_authenticated:
-        # 未登录用户只能看到公开资源
-        resources = resources.filter(is_public=True)
+        resources = Resource.objects.none()
+    elif request.user.role == 'teacher':
+        available_courses = Course.objects.filter(teacher=request.user)
+        resources = resources.filter(uploaded_by=request.user)
     elif request.user.role == 'student':
-        # 学生只能看到公开资源或已报名课程的资源
         enrolled_courses = Enrollment.objects.filter(
             student=request.user,
             status__in=['paid', 'completed']
         ).values_list('course_id', flat=True)
-        resources = resources.filter(
-            Q(is_public=True) | Q(course_id__in=enrolled_courses)
-        )
-    elif request.user.role == 'teacher':
-        # 教师可以看到自己上传的所有资源，以及其他公开资源
-        resources = resources.filter(
-            Q(uploaded_by=request.user) | Q(is_public=True)
-        )
+        available_courses = Course.objects.filter(id__in=enrolled_courses)
+        resources = resources.filter(course_id__in=enrolled_courses)
+    elif request.user.role == 'parent':
+        child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
+        enrolled_courses = Enrollment.objects.filter(
+            student_id__in=child_ids,
+            status__in=['paid', 'completed']
+        ).values_list('course_id', flat=True)
+        available_courses = Course.objects.filter(id__in=enrolled_courses)
+        resources = resources.filter(course_id__in=enrolled_courses)
+    elif request.user.is_staff or request.user.is_superuser:
+        available_courses = Course.objects.all()
+    else:
+        resources = Resource.objects.none()
 
     context = {
         'resources': resources,
         'course_id': course_id or '',
         'teacher_id': teacher_id or '',
         'rtype': rtype or '',
+        'available_courses': available_courses,
+        'resource_type_choices': Resource.RESOURCE_TYPES,
     }
     return render(request, 'materials/list.html', context)
 
@@ -70,6 +80,10 @@ def resource_upload(request, course_id=None):
         if form.is_valid():
             resource = form.save(commit=False)
             resource.uploaded_by = request.user
+            if hasattr(resource, 'category'):
+                resource.category = None
+            if hasattr(resource, 'is_public'):
+                resource.is_public = False
             resource.save()
             messages.success(request, '资源上传成功')
             if course:
@@ -97,9 +111,7 @@ def resource_download(request, pk):
     
     # 检查访问权限
     can_access = False
-    if resource.is_public:
-        can_access = True
-    elif request.user.role == 'teacher' and resource.uploaded_by == request.user:
+    if request.user.role == 'teacher' and resource.uploaded_by == request.user:
         can_access = True
     elif request.user.role == 'student':
         # 检查学生是否已报名该课程
@@ -109,6 +121,15 @@ def resource_download(request, pk):
             status__in=['paid', 'completed']
         ).exists()
         can_access = is_enrolled
+    elif request.user.role == 'parent':
+        child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
+        can_access = Enrollment.objects.filter(
+            student_id__in=child_ids,
+            course=resource.course,
+            status__in=['paid', 'completed']
+        ).exists()
+    elif request.user.is_staff or request.user.is_superuser:
+        can_access = True
     
     if not can_access:
         messages.error(request, '您没有权限访问该资源')

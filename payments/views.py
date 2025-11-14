@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.utils import timezone
 from .models import Invoice, CallbackLog, Transaction
 from courses.models import Enrollment
+from accounts.models import ParentStudentRelation
 from django.http import JsonResponse
 
 
@@ -13,12 +14,12 @@ def invoice_list(request):
     if request.user.role == 'student':
         invoices = Invoice.objects.filter(student=request.user)
     elif request.user.role == 'parent':
-        from accounts.models import ParentStudentRelation
         child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
         invoices = Invoice.objects.filter(student_id__in=list(child_ids))
     else:
         invoices = Invoice.objects.all()
     
+    invoices = invoices.select_related('student', 'course').order_by('-created_at')
     return render(request, 'payments/invoice_list.html', {'invoices': invoices})
 
 
@@ -30,7 +31,6 @@ def invoice_detail(request, invoice_id):
         messages.error(request, '无权查看该订单')
         return redirect('payments:invoice_list')
     if request.user.role == 'parent':
-        from accounts.models import ParentStudentRelation
         child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
         if invoice.student_id not in child_ids:
             messages.error(request, '无权查看该订单')
@@ -42,8 +42,16 @@ def invoice_detail(request, invoice_id):
 def pay_invoice(request, invoice_id):
     """模拟支付：将订单标记为已支付，并更新报名状态"""
     invoice = get_object_or_404(Invoice, id=invoice_id)
-    # 仅学生本人可支付
-    if request.user.role != 'student' or invoice.student_id != request.user.id:
+    # 权限：学生本人或家长
+    allowed = False
+    if request.user.role == 'student':
+        allowed = invoice.student_id == request.user.id
+    elif request.user.role == 'parent':
+        child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
+        allowed = invoice.student_id in child_ids
+    elif request.user.is_staff or request.user.is_superuser:
+        allowed = True
+    if not allowed:
         messages.error(request, '无权操作该订单')
         return redirect('payments:invoice_list')
 
@@ -58,7 +66,7 @@ def pay_invoice(request, invoice_id):
 
     # 更新报名状态
     enrollment, _ = Enrollment.objects.get_or_create(
-        student=request.user,
+        student=invoice.student,
         course=invoice.course,
         defaults={'status': 'paid'}
     )
@@ -72,49 +80,8 @@ def pay_invoice(request, invoice_id):
         course.current_students = course.enrollments.filter(status__in=['paid', 'completed']).count()
         course.save(update_fields=['current_students'])
 
-    messages.success(request, '支付成功，报名已生效')
+    messages.success(request, f'支付成功，已为 {invoice.student.username} 解锁课程')
     return redirect('payments:invoice_list')
-
-
-@login_required
-def create_trade(request, invoice_id):
-    """创建支付交易（生成商户订单号和选择网关）占位接口"""
-    invoice = get_object_or_404(Invoice, id=invoice_id)
-    if request.user.role != 'student' or invoice.student_id != request.user.id:
-        messages.error(request, '无权操作该订单')
-        return redirect('payments:invoice_list')
-
-    if invoice.status != 'pending':
-        messages.info(request, '订单非待支付状态，无需下单')
-        return redirect('payments:invoice_list')
-
-    gateway = request.GET.get('gateway') or request.POST.get('gateway') or 'alipay'
-    # 生成商户订单号（示例：INV-<id>-<timestamp>）
-    if not invoice.out_trade_no:
-        invoice.out_trade_no = f"INV-{invoice.id}-{int(timezone.now().timestamp())}"
-    invoice.gateway = gateway
-    invoice.save(update_fields=['out_trade_no', 'gateway'])
-
-    # 构造支付链接（示例占位：根据不同网关生成扫码URL）
-    if gateway == 'wechat':
-        payment_url = f"https://pay.example.com/wechat/qr?out_trade_no={invoice.out_trade_no}&amount={invoice.amount}"
-    else:
-        payment_url = f"https://pay.example.com/alipay/qr?out_trade_no={invoice.out_trade_no}&amount={invoice.amount}"
-
-    # 保存到数据库并设置过期时间（30分钟）
-    if not invoice.expires_at:
-        invoice.expires_at = timezone.now() + timezone.timedelta(minutes=30)
-    invoice.payment_url = payment_url
-    invoice.save(update_fields=['payment_url', 'expires_at', 'gateway', 'out_trade_no'])
-    return redirect('payments:pay_page', invoice_id=invoice.id)
-@login_required
-def pay_page(request, invoice_id):
-    invoice = get_object_or_404(Invoice, id=invoice_id)
-    if request.user.role == 'student' and invoice.student_id != request.user.id:
-        messages.error(request, '无权查看该订单')
-        return redirect('payments:invoice_list')
-    # 取出创建交易时存的支付链接（演示用）。真实项目中应存入数据库或重新生成。
-    return render(request, 'payments/pay_page.html', { 'invoice': invoice, 'payment_url': invoice.payment_url })
 
 
 @login_required
@@ -233,7 +200,15 @@ def wechat_notify(request):
 def cancel_invoice(request, invoice_id):
     """取消待支付订单，并同步报名状态/课程人数"""
     invoice = get_object_or_404(Invoice, id=invoice_id)
-    if request.user.role != 'student' or invoice.student_id != request.user.id:
+    allowed = False
+    if request.user.role == 'student':
+        allowed = invoice.student_id == request.user.id
+    elif request.user.role == 'parent':
+        child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
+        allowed = invoice.student_id in child_ids
+    elif request.user.is_staff or request.user.is_superuser:
+        allowed = True
+    if not allowed:
         messages.error(request, '无权操作该订单')
         return redirect('payments:invoice_list')
 
@@ -261,7 +236,15 @@ def cancel_invoice(request, invoice_id):
 def refund_invoice(request, invoice_id):
     """退款已支付订单，并同步报名状态/课程人数"""
     invoice = get_object_or_404(Invoice, id=invoice_id)
-    if request.user.role != 'student' or invoice.student_id != request.user.id:
+    allowed = False
+    if request.user.role == 'student':
+        allowed = invoice.student_id == request.user.id
+    elif request.user.role == 'parent':
+        child_ids = ParentStudentRelation.objects.filter(parent=request.user).values_list('student_id', flat=True)
+        allowed = invoice.student_id in child_ids
+    elif request.user.is_staff or request.user.is_superuser:
+        allowed = True
+    if not allowed:
         messages.error(request, '无权操作该订单')
         return redirect('payments:invoice_list')
 

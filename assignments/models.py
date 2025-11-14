@@ -31,6 +31,10 @@ class Assignment(models.Model):
         db_table = 'assignments'
         verbose_name = '作业'
         verbose_name_plural = '作业'
+        indexes = [
+            models.Index(fields=['-due_date']),
+            models.Index(fields=['course', '-created_at']),
+        ]
     
     def __str__(self):
         return self.title
@@ -56,17 +60,30 @@ class Submission(models.Model):
         related_name='submissions',
         verbose_name='学生'
     )
-    content = models.TextField('提交内容')
+    content = models.TextField('提交内容', blank=True, default='')
     attachment = models.FileField('附件', upload_to='submissions/', blank=True, null=True)
     status = models.CharField('状态', max_length=20, choices=STATUS_CHOICES, default='submitted')
     submitted_at = models.DateTimeField('提交时间', auto_now_add=True)
     graded_at = models.DateTimeField('评分时间', blank=True, null=True)
+    is_late = models.BooleanField('是否迟交', default=False, help_text='提交时间晚于截止日期')
     
     class Meta:
         db_table = 'submissions'
         verbose_name = '作业提交'
         verbose_name_plural = '作业提交'
         unique_together = [['assignment', 'student']]
+        indexes = [
+            models.Index(fields=['student', 'status']),
+            models.Index(fields=['assignment', '-submitted_at']),
+        ]
+    
+    def save(self, *args, **kwargs):
+        """保存时自动判断是否迟交"""
+        if self.assignment and self.submitted_at:
+            from django.utils import timezone
+            if self.submitted_at > self.assignment.due_date:
+                self.is_late = True
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return f"{self.student.username} - {self.assignment.title}"
@@ -94,6 +111,10 @@ class Grade(models.Model):
         db_table = 'grades'
         verbose_name = '成绩'
         verbose_name_plural = '成绩'
+        indexes = [
+            models.Index(fields=['submission', '-created_at']),
+            models.Index(fields=['score']),
+        ]
     
     def __str__(self):
         return f"{self.submission.student.username} - {self.score}分"

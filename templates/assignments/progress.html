@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}学习进度{% endblock %}
+
+{% block extra_css %}
+<style>
+    .progress-card {
+        border-left: 4px solid #667eea;
+        transition: transform 0.2s;
+    }
+    .progress-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .stat-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-graph-up-arrow"></i> 学习进度</h2>
+
+{% if is_parent %}
+    <!-- 家长查看孩子们的进度 -->
+    {% for data in progress_data %}
+    <div class="card progress-card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="bi bi-person-circle"></i> {{ data.student.username }}
+            </h4>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ data.total_assignments }}</div>
+                        <div>总作业数</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ data.submitted }}</div>
+                        <div>已提交</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ data.graded }}</div>
+                        <div>已评分</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ data.avg_score }}</div>
+                        <div>平均分</div>
+                    </div>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 40px; border-radius: 10px;">
+                <div class="progress-bar bg-success" style="width: {{ data.completion_rate }}%; font-size: 1.1rem; font-weight: 500;">
+                    完成率: {{ data.completion_rate }}%
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> 暂无孩子的学习记录
+    </div>
+    {% endfor %}
+
+{% else %}
+    <!-- 学生查看自己的进度 -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">我的学习统计</h4>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ total_assignments }}</div>
+                        <div>总作业数</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ submitted }}</div>
+                        <div>已提交</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ graded }}</div>
+                        <div>已评分</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ avg_score }}</div>
+                        <div>平均分</div>
+                    </div>
+                </div>
+            </div>
+            <div class="progress mt-3" style="height: 40px; border-radius: 10px;">
+                <div class="progress-bar bg-success" style="width: {{ completion_rate }}%; font-size: 1.1rem; font-weight: 500;">
+                    完成率: {{ completion_rate }}%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近提交记录 -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="bi bi-clock-history"></i> 最近提交记录</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>作业标题</th>
+                        <th>课程</th>
+                        <th>提交时间</th>
+                        <th>状态</th>
+                        <th>成绩</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in recent_submissions %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'assignments:detail' sub.assignment.id %}">
+                                {{ sub.assignment.title }}
+                            </a>
+                        </td>
+                        <td>{{ sub.assignment.course.title }}</td>
+                        <td>{{ sub.submitted_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            {% if sub.status == 'graded' %}
+                                <span class="badge bg-success">已评分</span>
+                            {% else %}
+                                <span class="badge bg-warning">待批改</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sub.grade_obj %}
+                                <strong class="text-primary">{{ sub.grade_obj.score }}</strong> / {{ sub.assignment.total_points }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">暂无提交记录</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{% url 'assignments:list' %}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> 返回作业列表
+    </a>
+    <a href="{% url 'accounts:home' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-house"></i> 返回首页
+    </a>
+</div>
+{% endblock %}
+

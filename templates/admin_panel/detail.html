@@ -15,45 +15,19 @@
 <div class="card">
     <div class="card-body">
         <dl class="row">
-            {% for field in object._meta.fields %}
-                {% if field.name != 'id' %}
-                <dt class="col-sm-3">{{ field.verbose_name }}</dt>
+            {% for field in fields %}
+                <dt class="col-sm-3">{{ field.label }}</dt>
                 <dd class="col-sm-9">
-                    {% if field.name == 'avatar' and object.avatar %}
-                        <img src="{{ object.avatar.url }}" alt="头像" style="max-width: 100px;">
-                    {% elif field.name == 'file' and object.file %}
-                        <a href="{{ object.file.url }}" target="_blank">下载文件</a>
-                    {% elif field.name == 'password' %}
-                        ********
-                    {% elif field.name == 'role' %}
-                        {{ object.get_role_display|default:object.role }}
-                    {% elif field.name == 'status' %}
-                        {{ object.get_status_display|default:object.status }}
-                    {% elif field.name == 'grade_level' %}
-                        {{ object.get_grade_level_display|default:object.grade_level }}
-                    {% elif field.name == 'difficulty' %}
-                        {{ object.get_difficulty_display|default:object.difficulty }}
-                    {% elif field.name == 'grade' %}
-                        {{ object.get_grade_display|default:object.grade }}
-                    {% elif field.name == 'relationship' %}
-                        {{ object.get_relationship_display|default:object.relationship }}
-                    {% elif field.name == 'payment_method' %}
-                        {{ object.get_payment_method_display|default:object.payment_method }}
-                    {% elif field.name == 'resource_type' %}
-                        {{ object.get_resource_type_display|default:object.resource_type }}
-                    {% elif field.name == 'notification_type' %}
-                        {{ object.get_notification_type_display|default:object.notification_type }}
-                    {% elif field.name == 'day_of_week' %}
-                        {{ object.get_day_of_week_display|default:object.day_of_week }}
-                    {% elif field.name == 'created_at' or field.name == 'updated_at' or field.name == 'enrolled_at' or field.name == 'paid_at' or field.name == 'closed_at' or field.name == 'submitted_at' or field.name == 'expires_at' %}
-                        {{ object|get_item:field.name|date:"Y-m-d H:i:s"|default:'' }}
-                    {% elif field.name == 'birth_date' or field.name == 'due_date' or field.name == 'start_date' or field.name == 'end_date' %}
-                        {{ object|get_item:field.name|date:"Y-m-d"|default:'' }}
+                    {% if field.is_image %}
+                        <img src="{{ field.file_url }}" alt="{{ field.label }}" style="max-width: 120px;">
+                    {% elif field.is_file %}
+                        <a href="{{ field.file_url }}" target="_blank">下载文件</a>
                     {% else %}
-                        {{ object|get_item:field.name|default:'' }}
+                        {{ field.value|default:'-'|linebreaksbr }}
                     {% endif %}
                 </dd>
-                {% endif %}
+            {% empty %}
+                <dt class="col-sm-12 text-muted text-center">暂无详情数据</dt>
             {% endfor %}
         </dl>
     </div>

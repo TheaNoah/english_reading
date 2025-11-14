@@ -147,17 +147,6 @@
                 </div>
             </div>
 
-            {% if form.category %}
-            <div class="form-group">
-                <label for="{{ form.category.id_for_label }}" class="form-label">
-                    {{ form.category.label }}
-                </label>
-                {{ form.category }}
-                {% if form.category.errors %}
-                    <ul class="errorlist">{{ form.category.errors }}</ul>
-                {% endif %}
-            </div>
-            {% endif %}
         </div>
 
         <!-- 文件上传 -->
@@ -193,24 +182,6 @@
             </div>
         </div>
 
-        <!-- 权限设置 -->
-        <div class="form-section">
-            <div class="form-section-title">
-                <i class="bi bi-shield-check"></i> 权限设置
-            </div>
-            
-            <div class="form-check form-switch">
-                {{ form.is_public }}
-                <label class="form-check-label" for="{{ form.is_public.id_for_label }}">
-                    {{ form.is_public.label }}
-                </label>
-                {% if form.is_public.errors %}
-                    <ul class="errorlist">{{ form.is_public.errors }}</ul>
-                {% endif %}
-                <div class="help-text">公开资源所有用户可见，非公开资源仅已报名学生可见</div>
-            </div>
-        </div>
-
         <!-- 表单错误提示 -->
         {% if form.non_field_errors %}
         <div class="alert alert-danger">
@@ -223,16 +194,7 @@
         {% endif %}
 
         <!-- 提交按钮 -->
-        <div class="d-flex justify-content-between mt-4">
-            {% if course %}
-            <a href="{% url 'courses:detail' course.id %}" class="btn btn-secondary btn-lg">
-                <i class="bi bi-x-circle"></i> 取消
-            </a>
-            {% else %}
-            <a href="{% url 'materials:list' %}" class="btn btn-secondary btn-lg">
-                <i class="bi bi-x-circle"></i> 取消
-            </a>
-            {% endif %}
+        <div class="d-grid mt-4">
             <button type="submit" class="btn btn-primary btn-lg">
                 <i class="bi bi-upload"></i> 上传资源
             </button>

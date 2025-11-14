@@ -25,7 +25,6 @@ class User(AbstractUser):
         help_text='用户角色：学生、家长、教师或管理员'
     )
     phone = models.CharField('手机号', max_length=20, blank=True, null=True)
-    avatar = models.ImageField('头像', upload_to='avatars/', blank=True, null=True)
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('更新时间', auto_now=True)
     
@@ -33,6 +32,10 @@ class User(AbstractUser):
         db_table = 'users'
         verbose_name = '用户'
         verbose_name_plural = '用户'
+        indexes = [
+            models.Index(fields=['role', 'is_active']),
+            models.Index(fields=['-created_at']),
+        ]
     
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"

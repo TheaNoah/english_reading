@@ -1,32 +1,117 @@
 {% extends 'base.html' %}
 
-{% block title %}作业 - 中小学生课外英语阅读馆{% endblock %}
+{% block title %}作业列表 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block extra_css %}
+<style>
+    .assignment-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border-left: 4px solid #667eea;
+    }
+    .assignment-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .badge-status {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+    }
+    .due-date {
+        color: #6c757d;
+    }
+    .due-date.overdue {
+        color: #dc3545;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<h2>作业列表</h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-journal-check"></i> 作业列表</h2>
+    <div>
+        {% if user.role == 'teacher' %}
+            <a href="{% url 'assignments:create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 布置作业
+            </a>
+        {% elif user.role == 'student' or user.role == 'parent' %}
+            <a href="{% url 'assignments:progress' %}" class="btn btn-info">
+                <i class="bi bi-graph-up"></i> 学习进度
+            </a>
+        {% endif %}
+    </div>
+</div>
 
 <div class="row">
     {% for assignment in assignments %}
     <div class="col-12 mb-3">
-        <div class="card">
+        <div class="card assignment-card">
             <div class="card-body">
-                <h5 class="card-title">{{ assignment.title }}</h5>
-                <p class="card-text">{{ assignment.description|truncatewords:30 }}</p>
-                <p class="text-muted">
-                    <small>
-                        课程: {{ assignment.course.title }} | 
-                        截止时间: {{ assignment.due_date }} | 
-                        总分: {{ assignment.total_points }}
-                    </small>
-                </p>
-                <a href="{% url 'assignments:detail' assignment.id %}" class="btn btn-primary">查看详情</a>
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5 class="card-title">
+                            <i class="bi bi-file-text"></i> {{ assignment.title }}
+                        </h5>
+                        <p class="card-text text-muted">{{ assignment.description|truncatewords:30 }}</p>
+                        <div class="mt-2">
+                            <span class="badge bg-primary">{{ assignment.course.title }}</span>
+                            <span class="badge bg-secondary">{{ assignment.teacher.username }}</span>
+                            <span class="badge bg-info">总分: {{ assignment.total_points }}</span>
+                            {% if user.role == 'teacher' %}
+                                <span class="badge bg-success">提交: {{ assignment.submission_count }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        {% if assignment.due_date %}
+                            <p class="due-date {% if assignment.due_date < now %}overdue{% endif %}">
+                                <i class="bi bi-calendar-event"></i>
+                                截止: {{ assignment.due_date|date:"Y-m-d H:i" }}
+                            </p>
+                        {% endif %}
+                        
+                        {% if user.role == 'student' %}
+                            {% if assignment.my_submission %}
+                                {% if assignment.my_submission.status == 'graded' %}
+                                    <span class="badge badge-status bg-success">已评分</span>
+                                {% else %}
+                                    <span class="badge badge-status bg-warning">已提交</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge badge-status bg-danger">未提交</span>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <div class="mt-2">
+                            <a href="{% url 'assignments:detail' assignment.id %}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i> 查看详情
+                            </a>
+                            {% if user.role == 'teacher' and assignment.teacher == user %}
+                                <a href="{% url 'assignments:edit' assignment.id %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     {% empty %}
     <div class="col-12">
-        <div class="alert alert-info">暂无作业</div>
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> 暂无作业
+            {% if user.role == 'teacher' %}
+                <div class="mt-2">
+                    <a href="{% url 'assignments:create' %}" class="btn btn-primary">立即布置作业</a>
+                </div>
+            {% endif %}
+        </div>
     </div>
     {% endfor %}
 </div>
+
+<a href="{% url 'accounts:home' %}" class="btn btn-secondary mt-3">
+    <i class="bi bi-arrow-left"></i> 返回首页
+</a>
 {% endblock %}

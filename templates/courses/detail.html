@@ -111,6 +111,7 @@
                 {% endif %}
             </div>
 
+            {% if has_access %}
             <!-- 英语阅读材料 -->
             {% if reading_materials %}
             <div class="mb-4">
@@ -303,6 +304,11 @@
                 {% endif %}
             </div>
             {% endif %}
+            {% else %}
+            <div class="alert alert-warning">
+                <i class="bi bi-lock"></i> 购买课程后即可查看并下载全部资源。
+            </div>
+            {% endif %}
         </div>
     </div>
     
@@ -319,23 +325,75 @@
                 </p>
                 
                 {% if user.is_authenticated %}
-                    {% if user.role == 'student' %}
+                    {% if user.role == 'parent' %}
+                        {% if parent_children %}
+                            <div class="d-grid gap-3 text-start">
+                                {% for info in parent_children %}
+                                <div class="border rounded p-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong>{{ info.child.username }}</strong>
+                                        {% if info.status == 'paid' %}
+                                            <span class="badge bg-success">已购买</span>
+                                        {% elif info.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">待支付</span>
+                                        {% elif info.status == 'cancelled' %}
+                                            <span class="badge bg-secondary">已取消</span>
+                                        {% elif info.status == 'refunded' %}
+                                            <span class="badge bg-secondary">已退款</span>
+                                        {% elif info.status == 'closed' %}
+                                            <span class="badge bg-secondary">已关闭</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-dark">未购买</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if info.status == 'paid' %}
+                                        <p class="small text-muted mb-2">该孩子已成功报名，可在“订单列表”查看详情。</p>
+                                    {% elif info.status == 'pending' %}
+                                        <p class="small text-muted mb-3">订单待支付，请前往“订单列表”完成支付。</p>
+                                        <a href="{% url 'payments:invoice_list' %}" class="btn btn-outline-primary btn-sm w-100">
+                                            前往订单列表
+                                        </a>
+                                    {% else %}
+                                        <form method="post" action="{% url 'courses:enroll' course.id %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="child_id" value="{{ info.child.id }}">
+                                            <button type="submit" class="btn btn-primary w-100">
+                                                <i class="bi bi-cart-plus"></i> 为 {{ info.child.username }} 购买
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-people"></i> 尚未关联孩子账号，请先在个人中心绑定后再购买课程。
+                            </div>
+                        {% endif %}
+                        <a href="{% url 'payments:invoice_list' %}" class="btn btn-outline-secondary w-100 mt-3">
+                            查看订单列表
+                        </a>
+                    {% elif user.role == 'student' %}
                         {% if is_enrolled %}
                             <button class="btn btn-success w-100 mb-2" disabled>
                                 <i class="bi bi-check-circle"></i> 已报名
                             </button>
-                            <p class="small text-muted mb-0">您已成功报名此课程</p>
+                            <p class="small text-muted mb-0">课程已由家长购买，可直接学习。</p>
                         {% else %}
-                            <a href="{% url 'courses:enroll' course.id %}" class="btn btn-primary w-100 btn-lg">
-                                <i class="bi bi-cart-plus"></i> 立即报名
-                            </a>
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> 请联系家长通过家长账号购买该课程。
+                            </div>
                         {% endif %}
+                    {% elif user.role == 'teacher' and can_upload_resource %}
+                        <div class="alert alert-secondary mb-0">
+                            <i class="bi bi-person-workspace"></i> 您是本课程授课教师，可上传/管理课程资源。
+                        </div>
                     {% else %}
-                        <button class="btn btn-secondary w-100" disabled>仅限学生报名</button>
+                        <div class="alert alert-info">请使用家长账号进行购买。</div>
                     {% endif %}
                 {% else %}
                     <a href="{% url 'accounts:login' %}" class="btn btn-primary w-100 btn-lg">
-                        <i class="bi bi-box-arrow-in-right"></i> 登录后报名
+                        <i class="bi bi-box-arrow-in-right"></i> 登录后购买
                     </a>
                 {% endif %}
             </div>

@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}成绩统计与分析{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-bar-chart-line"></i> 成绩统计与分析</h2>
+
+<!-- 筛选表单 -->
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-filter"></i> 筛选条件</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                {{ form.course.label_tag }}
+                {{ form.course }}
+            </div>
+            <div class="col-md-4">
+                {{ form.teacher.label_tag }}
+                {{ form.teacher }}
+            </div>
+            <div class="col-md-4">
+                {{ form.grade_level.label_tag }}
+                {{ form.grade_level }}
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> 查询
+                </button>
+                <a href="{% url 'analytics:grade_statistics' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> 重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 总体统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_grades }}</div>
+            <div class="stat-label">总评分数</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="stat-value">{{ avg_score }}</div>
+            <div class="stat-label">平均成绩</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="stat-value">{{ pass_rate }}%</div>
+            <div class="stat-label">通过率 (≥60分)</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <div class="stat-value">{{ excellent_rate }}%</div>
+            <div class="stat-label">优秀率 (≥90分)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>作业完成率</h5>
+                <div class="progress" style="height: 30px;">
+                    <div class="progress-bar bg-success" style="width: {{ completion_rate }}%">
+                        {{ completion_rate }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 按课程统计 -->
+<div class="card mb-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="bi bi-book"></i> 按课程统计</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>平均成绩</th>
+                    <th>学生人数</th>
+                    <th>评分次数</th>
+                    <th>通过率</th>
+                    <th>优秀率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in course_stats %}
+                <tr>
+                    <td>{{ stat.submission__assignment__course__title }}</td>
+                    <td><strong class="text-primary">{{ stat.avg_score|floatformat:1 }}</strong></td>
+                    <td>{{ stat.total_students }}</td>
+                    <td>{{ stat.total_grades }}</td>
+                    <td>{{ stat.pass_rate|floatformat:1 }}%</td>
+                    <td>{{ stat.excellent_rate|floatformat:1 }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 按教师统计 -->
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="bi bi-person-workspace"></i> 按教师统计</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>教师姓名</th>
+                    <th>平均成绩</th>
+                    <th>作业数量</th>
+                    <th>评分次数</th>
+                    <th>通过率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in teacher_stats %}
+                <tr>
+                    <td>{{ stat.submission__assignment__teacher__username }}</td>
+                    <td><strong class="text-success">{{ stat.avg_score|floatformat:1 }}</strong></td>
+                    <td>{{ stat.total_assignments }}</td>
+                    <td>{{ stat.total_grades }}</td>
+                    <td>{{ stat.pass_rate|floatformat:1 }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-4">
+    {% if user.is_staff %}
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> 返回管理后台
+        </a>
+    {% else %}
+        <a href="{% url 'accounts:home' %}" class="btn btn-secondary">
+            <i class="bi bi-house"></i> 返回首页
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
+

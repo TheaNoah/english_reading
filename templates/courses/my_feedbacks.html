@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}我的评价 - 中小学生课外英语阅读馆{% endblock %}
+
+{% block extra_css %}
+<style>
+    .feedback-card {
+        border-left: 4px solid #ffc107;
+        transition: transform 0.2s;
+    }
+    .feedback-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    .course-link-card {
+        border: 2px dashed #dee2e6;
+        transition: all 0.2s;
+    }
+    .course-link-card:hover {
+        border-color: #667eea;
+        background: #f8f9ff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-star"></i> 评价教师</h2>
+</div>
+
+<!-- 可评价的课程 -->
+{% if available_courses %}
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 可评价的课程</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for course in available_courses %}
+            <div class="col-md-4 mb-3">
+                <div class="card course-link-card h-100">
+                    <div class="card-body text-center">
+                        <h6 class="card-title">{{ course.title }}</h6>
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-person"></i> {{ course.teacher.username }}
+                        </p>
+                        <a href="{% url 'courses:submit_feedback' course.id %}" class="btn btn-sm btn-warning">
+                            <i class="bi bi-pencil"></i> 去评价
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 我提交的评价 -->
+<div class="card">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="bi bi-chat-left-quote"></i> 我提交的评价</h5>
+    </div>
+    <div class="card-body">
+        {% if feedbacks %}
+            {% for feedback in feedbacks %}
+            <div class="card feedback-card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">
+                                <i class="bi bi-book"></i> {{ feedback.course.title }}
+                            </h5>
+                            <p class="text-muted mb-2">
+                                <i class="bi bi-person"></i> 教师：{{ feedback.teacher.username }}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-warning mb-2">
+                                {% for i in "12345" %}
+                                    {% if i|add:0 <= feedback.rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <strong>{{ feedback.rating }}</strong>/5
+                            </div>
+                            <small class="text-muted">{{ feedback.created_at|date:"Y-m-d H:i" }}</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <p class="mb-2" style="white-space: pre-wrap;">{{ feedback.content }}</p>
+                    <div class="text-end">
+                        <a href="{% url 'courses:submit_feedback' feedback.course.id %}" class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-pencil"></i> 修改评价
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% if feedbacks.has_other_pages %}
+            <nav>
+                <ul class="pagination justify-content-center">
+                    {% if feedbacks.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ feedbacks.previous_page_number }}">上一页</a></li>
+                    {% endif %}
+                    <li class="page-item disabled"><span class="page-link">第 {{ feedbacks.number }} / {{ feedbacks.paginator.num_pages }} 页</span></li>
+                    {% if feedbacks.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ feedbacks.next_page_number }}">下一页</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info text-center">
+                <i class="bi bi-info-circle"></i> 您还没有提交过评价
+                {% if available_courses %}
+                    <div class="mt-2">
+                        <small>请从上方"可评价的课程"中选择课程进行评价</small>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{% url 'accounts:home' %}" class="btn btn-secondary mt-3">
+    <i class="bi bi-house"></i> 返回首页
+</a>
+{% endblock %}
+

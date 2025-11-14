@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}资源审核 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-check"></i> 资源审核</h2>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <input type="text" name="search" class="form-control" placeholder="搜索资源标题..." value="{{ search }}">
+            </div>
+            <div class="col-md-4">
+                <select name="type" class="form-select">
+                    <option value="">全部类型</option>
+                    <option value="reading" {% if resource_type == 'reading' %}selected{% endif %}>英语阅读材料</option>
+                    <option value="exercise" {% if resource_type == 'exercise' %}selected{% endif %}>习题</option>
+                    <option value="auxiliary" {% if resource_type == 'auxiliary' %}selected{% endif %}>辅助学习资料</option>
+                    <option value="pdf" {% if resource_type == 'pdf' %}selected{% endif %}>PDF文档</option>
+                    <option value="word" {% if resource_type == 'word' %}selected{% endif %}>Word文档</option>
+                    <option value="video" {% if resource_type == 'video' %}selected{% endif %}>视频链接</option>
+                    <option value="other" {% if resource_type == 'other' %}selected{% endif %}>其他</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">搜索</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>资源标题</th>
+                    <th>课程</th>
+                    <th>类型</th>
+                    <th>上传者</th>
+                    <th>上传时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resource in resources %}
+                <tr>
+                    <td>{{ resource.title }}</td>
+                    <td>{{ resource.course.title|default:'-' }}</td>
+                    <td>{{ resource.get_resource_type_display }}</td>
+                    <td>{{ resource.uploaded_by.username }}</td>
+                    <td>{{ resource.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'admin_panel:approve_resource' resource.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-success">批准</button>
+                        </form>
+                        <form method="post" action="{% url 'admin_panel:delete_resource' resource.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('确定删除该资源吗？')">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center">暂无待审核资源</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if resources.has_other_pages %}
+        <nav>
+            <ul class="pagination">
+                {% if resources.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ resources.previous_page_number }}">上一页</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">第 {{ resources.number }} / {{ resources.paginator.num_pages }} 页</span></li>
+                {% if resources.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ resources.next_page_number }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-3">返回管理后台</a>
+{% endblock %}
+

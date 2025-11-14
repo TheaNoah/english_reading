@@ -1,13 +1,18 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth import get_user_model
-from django.db.models import Sum, Count
+from django.db.models import Sum, Count, Avg, Case, When, IntegerField
 from django.db.models.functions import TruncDate, TruncMonth, TruncQuarter, TruncYear
 from payments.models import Invoice
+from courses.models import Course, Enrollment
+from assignments.models import Assignment, Submission, Grade
 from django.http import HttpResponse
 import csv
 
 User = get_user_model()
+
+def is_staff_or_teacher(user):
+    return user.is_staff or user.role == 'teacher'
 
 
 @login_required
@@ -167,4 +172,128 @@ def export_invoices_xlsx(request):
     resp = HttpResponse(bio.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     resp['Content-Disposition'] = 'attachment; filename="invoices.xlsx"'
     return resp
+
+
+@login_required
+@user_passes_test(is_staff_or_teacher)
+def grade_statistics(request):
+    """成绩统计与分析"""
+    from .forms import GradeStatisticsFilterForm
+    
+    form = GradeStatisticsFilterForm(request.GET or None)
+    
+    # 基础查询
+    grades_query = Grade.objects.select_related(
+        'submission__assignment__course',
+        'submission__assignment__teacher',
+        'submission__student'
+    )
+    
+    # 应用筛选
+    course_filter = None
+    teacher_filter = None
+    grade_level_filter = None
+    
+    if form.is_valid():
+        if form.cleaned_data.get('course'):
+            course_filter = form.cleaned_data['course']
+            grades_query = grades_query.filter(submission__assignment__course=course_filter)
+        
+        if form.cleaned_data.get('teacher'):
+            teacher_filter = form.cleaned_data['teacher']
+            grades_query = grades_query.filter(submission__assignment__teacher=teacher_filter)
+        
+        if form.cleaned_data.get('grade_level'):
+            grade_level_filter = form.cleaned_data['grade_level']
+            grades_query = grades_query.filter(submission__assignment__course__grade_level=grade_level_filter)
+    
+    # 如果是教师，只看自己的数据
+    if request.user.role == 'teacher':
+        grades_query = grades_query.filter(submission__assignment__teacher=request.user)
+    
+    # 总体统计
+    total_grades = grades_query.count()
+    avg_score = grades_query.aggregate(avg=Avg('score'))['avg'] or 0
+    
+    # 优秀率（>=90分）
+    excellent_count = grades_query.filter(score__gte=90).count()
+    excellent_rate = (excellent_count / total_grades * 100) if total_grades > 0 else 0
+    
+    # 通过率（>=60分）
+    pass_count = grades_query.filter(score__gte=60).count()
+    pass_rate = (pass_count / total_grades * 100) if total_grades > 0 else 0
+    
+    # 按课程统计
+    course_stats = grades_query.values(
+        'submission__assignment__course__title',
+        'submission__assignment__course__id'
+    ).annotate(
+        avg_score=Avg('score'),
+        total_students=Count('submission__student', distinct=True),
+        total_grades=Count('id'),
+        pass_count=Count(Case(When(score__gte=60, then=1), output_field=IntegerField())),
+        excellent_count=Count(Case(When(score__gte=90, then=1), output_field=IntegerField()))
+    ).order_by('-avg_score')
+    
+    # 计算通过率和优秀率
+    for stat in course_stats:
+        stat['pass_rate'] = (stat['pass_count'] / stat['total_grades'] * 100) if stat['total_grades'] > 0 else 0
+        stat['excellent_rate'] = (stat['excellent_count'] / stat['total_grades'] * 100) if stat['total_grades'] > 0 else 0
+    
+    # 按教师统计
+    teacher_stats = grades_query.values(
+        'submission__assignment__teacher__username',
+        'submission__assignment__teacher__id'
+    ).annotate(
+        avg_score=Avg('score'),
+        total_assignments=Count('submission__assignment', distinct=True),
+        total_grades=Count('id'),
+        pass_count=Count(Case(When(score__gte=60, then=1), output_field=IntegerField()))
+    ).order_by('-avg_score')
+    
+    for stat in teacher_stats:
+        stat['pass_rate'] = (stat['pass_count'] / stat['total_grades'] * 100) if stat['total_grades'] > 0 else 0
+    
+    # 作业完成率统计
+    if course_filter:
+        # 特定课程的作业完成率
+        total_students = Enrollment.objects.filter(
+            course=course_filter,
+            status__in=['paid', 'completed']
+        ).count()
+        total_assignments = Assignment.objects.filter(course=course_filter).count()
+        total_submissions = Submission.objects.filter(
+            assignment__course=course_filter
+        ).count()
+        expected_submissions = total_students * total_assignments
+        completion_rate = (total_submissions / expected_submissions * 100) if expected_submissions > 0 else 0
+    else:
+        # 全局作业完成率
+        total_expected = 0
+        total_actual = 0
+        for course in Course.objects.filter(is_active=True):
+            students = Enrollment.objects.filter(
+                course=course,
+                status__in=['paid', 'completed']
+            ).count()
+            assignments = Assignment.objects.filter(course=course).count()
+            submissions = Submission.objects.filter(assignment__course=course).count()
+            total_expected += students * assignments
+            total_actual += submissions
+        completion_rate = (total_actual / total_expected * 100) if total_expected > 0 else 0
+    
+    context = {
+        'form': form,
+        'total_grades': total_grades,
+        'avg_score': round(avg_score, 1),
+        'excellent_rate': round(excellent_rate, 1),
+        'pass_rate': round(pass_rate, 1),
+        'completion_rate': round(completion_rate, 1),
+        'course_stats': course_stats,
+        'teacher_stats': teacher_stats,
+        'course_filter': course_filter,
+        'teacher_filter': teacher_filter,
+        'grade_level_filter': grade_level_filter,
+    }
+    return render(request, 'analytics/grade_statistics.html', context)
 

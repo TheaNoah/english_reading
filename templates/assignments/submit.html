@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}提交作业 - {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-upload"></i> 提交作业</h2>
+
+<div class="card mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ assignment.title }}</h5>
+    </div>
+    <div class="card-body">
+        <p style="white-space: pre-wrap;">{{ assignment.description }}</p>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">课程</dt>
+            <dd class="col-sm-9">{{ assignment.course.title }}</dd>
+            <dt class="col-sm-3">截止时间</dt>
+            <dd class="col-sm-9">{{ assignment.due_date|date:"Y-m-d H:i" }}</dd>
+            <dt class="col-sm-3">总分</dt>
+            <dd class="col-sm-9">{{ assignment.total_points }}</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            {% if existing %}重新提交{% else %}提交作业{% endif %}
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if existing %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 您已于 {{ existing.submitted_at|date:"Y-m-d H:i" }} 提交过作业，可以重新提交覆盖原内容
+            </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label for="{{ form.attachment.id_for_label }}" class="form-label">
+                    {{ form.attachment.label }} <span class="text-danger">*</span>
+                </label>
+                {{ form.attachment }}
+                {% if form.attachment.errors %}
+                    <div class="text-danger">{{ form.attachment.errors }}</div>
+                {% endif %}
+                <small class="form-text text-muted">支持 PDF、Word、图片等格式</small>
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="text-end mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-upload"></i> 提交作业
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

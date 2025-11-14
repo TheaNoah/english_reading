@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}学习进度报表 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-graph-up-arrow"></i> 学习进度报表</h2>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">总体统计</h5>
+            </div>
+            <div class="card-body text-center">
+                <h4>平均成绩：{{ avg_grade|floatformat:1 }} 分</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">课程完成率</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>总报名</th>
+                    <th>已完成</th>
+                    <th>完成率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in course_completion %}
+                <tr>
+                    <td>{{ stat.course__title }}</td>
+                    <td>{{ stat.total }}</td>
+                    <td>{{ stat.completed }}</td>
+                    <td>
+                        {% widthratio stat.completed stat.total 100 %}%
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0">作业提交率</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>作业名称</th>
+                    <th>总提交</th>
+                    <th>已评分</th>
+                    <th>评分率</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in assignment_submission %}
+                <tr>
+                    <td>{{ stat.assignment__title }}</td>
+                    <td>{{ stat.total }}</td>
+                    <td>{{ stat.graded }}</td>
+                    <td>
+                        {% if stat.total > 0 %}
+                            {% widthratio stat.graded stat.total 100 %}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'admin_panel:export_learning_progress' %}" class="btn btn-success">
+        <i class="bi bi-download"></i> 导出Excel
+    </a>
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary">返回管理后台</a>
+</div>
+{% endblock %}
+

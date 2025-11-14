@@ -26,8 +26,6 @@ def register(request):
         form = UserRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            user.email = ''  # 不保存邮箱
-            user.save()
             login(request, user)
             messages.success(request, '注册成功！')
             return redirect('accounts:home')

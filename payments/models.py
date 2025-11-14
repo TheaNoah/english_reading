@@ -23,6 +23,15 @@ class Invoice(models.Model):
         related_name='invoices',
         verbose_name='学生'
     )
+    buyer = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='purchased_invoices',
+        verbose_name='购买人',
+        help_text='实际支付的用户（通常是家长）'
+    )
     course = models.ForeignKey(
         'courses.Course',
         on_delete=models.CASCADE,
@@ -43,6 +52,10 @@ class Invoice(models.Model):
         db_table = 'invoices'
         verbose_name = '订单'
         verbose_name_plural = '订单'
+        indexes = [
+            models.Index(fields=['student', 'status']),
+            models.Index(fields=['status', '-created_at']),
+        ]
     
     def __str__(self):
         return f"订单 {self.id} - {self.student.username}"

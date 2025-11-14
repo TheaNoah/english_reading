@@ -51,6 +51,10 @@ class Course(models.Model):
         db_table = 'courses'
         verbose_name = '课程'
         verbose_name_plural = '课程'
+        indexes = [
+            models.Index(fields=['is_active', '-created_at']),
+            models.Index(fields=['grade_level', 'difficulty']),
+        ]
     
     def __str__(self):
         return self.title
@@ -125,6 +129,10 @@ class Enrollment(models.Model):
         verbose_name = '报名记录'
         verbose_name_plural = '报名记录'
         unique_together = [['student', 'course']]
+        indexes = [
+            models.Index(fields=['student', 'status']),
+            models.Index(fields=['course', 'status']),
+        ]
     
     def __str__(self):
         return f"{self.student.username} - {self.course.title}"

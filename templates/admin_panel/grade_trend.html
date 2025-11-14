@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}成绩趋势 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">成绩趋势</h2>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>月份</th>
+                    <th class="text-end">平均分</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in monthly_avg %}
+                <tr>
+                    <td>{{ item.month }}</td>
+                    <td class="text-end">{{ item.avg|floatformat:1 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center text-muted">暂无趋势数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-4">返回管理后台</a>
+{% endblock %}
+

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}成绩报表 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">成绩报表</h2>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center">
+                    <div class="text-muted">成绩总数</div>
+                    <div class="display-6">{{ summary.total_grades }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center">
+                    <div class="text-muted">平均分</div>
+                    <div class="display-6 text-primary">{{ summary.avg_score|floatformat:1 }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center">
+                    <div class="text-muted">优秀人数 (≥90)</div>
+                    <div class="display-6 text-success">{{ summary.excellent_count }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 text-center">
+                    <div class="text-muted">及格人数 (≥60)</div>
+                    <div class="display-6 text-success">{{ summary.pass_count }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-info mt-4">
+            <i class="bi bi-info-circle me-2"></i>如需导出详细明细，请在页面左下角点击"导出成绩 CSV"按钮，系统会自动生成 CSV 文件。
+        </div>
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:export_grade_report' %}" class="btn btn-primary mt-4">导出成绩 CSV</a>
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-4 ms-2">返回管理后台</a>
+{% endblock %}
+

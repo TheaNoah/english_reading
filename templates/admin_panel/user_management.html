@@ -1,42 +1,131 @@
-<!-- 在用户列表的每一行中添加 -->
-<td>
-    {% if request.user.is_superuser %}
-        {% if user.is_superuser %}
-            <span class="badge badge-danger">超级用户</span>
-        {% elif user.is_staff %}
-            <span class="badge badge-success">管理员</span>
-            <form method="post" action="{% url 'accounts:revoke_admin' user.id %}" style="display:inline;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-warning" 
-                        onclick="return confirm('确定要撤销 {{ user.username }} 的管理员权限吗？')">
-                    撤销权限
-                </button>
-            </form>
-        {% else %}
-            <form method="post" action="{% url 'accounts:set_admin' user.id %}" style="display:inline;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-primary" 
-                        onclick="return confirm('确定要将 {{ user.username }} 设置为管理员吗？')">
-                    设为管理员
-                </button>
-            </form>
-        {% endif %}
-    {% else %}
-        {% if user.is_staff %}
-            <span class="badge badge-success">管理员</span>
-        {% endif %}
-    {% endif %}
-    
-    <!-- 原有的冻结/激活按钮 -->
-    {% if user.is_active %}
-        <form method="post" action="{% url 'admin_panel:freeze_user' user.id %}" style="display:inline;">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-danger">冻结</button>
+{% extends 'base.html' %}
+
+{% block title %}用户审核 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>用户审核</h2>
+    <div>
+        <a href="{% url 'admin_panel:model_list' 'user' %}" class="btn btn-secondary">返回用户管理</a>
+    </div>
+</div>
+
+<!-- 筛选和搜索 -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="搜索用户名、邮箱或手机号" value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select">
+                    <option value="">全部角色</option>
+                    <option value="student" {% if role_filter == 'student' %}selected{% endif %}>学生</option>
+                    <option value="teacher" {% if role_filter == 'teacher' %}selected{% endif %}>教师</option>
+                    <option value="parent" {% if role_filter == 'parent' %}selected{% endif %}>家长</option>
+                    <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>管理员</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>已启用</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>已停用</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">搜索</button>
+            </div>
         </form>
-    {% else %}
-        <form method="post" action="{% url 'admin_panel:activate_user' user.id %}" style="display:inline;">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-success">激活</button>
-        </form>
-    {% endif %}
-</td>
+    </div>
+</div>
+
+<!-- 用户列表 -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>用户名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>手机号</th>
+                        <th>管理员</th>
+                        <th>状态</th>
+                        <th>注册时间</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email|default:'-' }}</td>
+                        <td>{{ user.get_role_display|default:user.role }}</td>
+                        <td>{{ user.phone|default:'-' }}</td>
+                        <td>{% if user.is_staff %}<span class="badge bg-success">是</span>{% else %}<span class="badge bg-secondary">否</span>{% endif %}</td>
+                        <td>{% if user.is_active %}<span class="badge bg-success">启用</span>{% else %}<span class="badge bg-danger">停用</span>{% endif %}</td>
+                        <td>{{ user.created_at|date:"Y-m-d H:i" }}</td>
+                        <td class="text-center">
+                            {% if request.user.is_superuser %}
+                                {% if user.is_superuser %}
+                                    <span class="badge bg-danger">超级管理员</span>
+                                {% elif user.is_staff %}
+                                    <form method="post" action="{% url 'accounts:revoke_admin' user.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('确定要撤销 {{ user.username }} 的管理员权限吗？')">撤销管理员</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post" action="{% url 'accounts:set_admin' user.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" onclick="return confirm('确定要将 {{ user.username }} 设置为管理员吗？')">设为管理员</button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                {% if user.is_staff %}
+                                    <span class="badge bg-success">管理员</span>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if user.is_active %}
+                                <form method="post" action="{% url 'admin_panel:freeze_user' user.id %}" class="d-inline ms-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">冻结</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{% url 'admin_panel:activate_user' user.id %}" class="d-inline ms-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success">激活</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">暂无用户数据</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if users.has_other_pages %}
+        <nav aria-label="分页">
+            <ul class="pagination justify-content-center">
+                {% if users.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ users.previous_page_number }}">上一页</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">第 {{ users.number }} / {{ users.paginator.num_pages }} 页</span></li>
+                {% if users.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ users.next_page_number }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-3">返回管理后台</a>
+{% endblock %}

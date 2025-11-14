@@ -1,10 +1,6 @@
 from django.contrib import admin
-from .models import Statistics
 
-
-@admin.register(Statistics)
-class StatisticsAdmin(admin.ModelAdmin):
-    list_display = ['date', 'total_students', 'total_courses', 'total_revenue']
-    list_filter = ['date']
+# 本应用无需在 Django Admin 中注册模型
+# 所有统计功能通过自定义管理后台实现
 
 

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}报名统计报表 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-earmark-spreadsheet"></i> 报名统计报表</h2>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-10">
+                <label class="form-label">统计时间范围（近N天）</label>
+                <input type="number" name="days" class="form-control" value="{{ days }}" min="1" max="365">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">查询</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">总体统计</h5>
+            </div>
+            <div class="card-body text-center">
+                <h3>总报名数：{{ total_enrollments }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">按课程统计</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>课程编号</th>
+                    <th>总报名</th>
+                    <th>已付款</th>
+                    <th>待付款</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in course_stats %}
+                <tr>
+                    <td>{{ stat.course__title }}</td>
+                    <td>{{ stat.course__course_code|default:'-' }}</td>
+                    <td>{{ stat.total }}</td>
+                    <td class="text-success">{{ stat.paid }}</td>
+                    <td class="text-warning">{{ stat.pending }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0">按状态统计</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>状态</th>
+                    <th>数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in status_stats %}
+                <tr>
+                    <td>{{ stat.status }}</td>
+                    <td>{{ stat.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'admin_panel:export_enrollments' %}" class="btn btn-success">
+        <i class="bi bi-download"></i> 导出Excel
+    </a>
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary">返回管理后台</a>
+</div>
+{% endblock %}
+

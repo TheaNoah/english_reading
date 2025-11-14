@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}评价管理 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">评价管理</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'admin_panel:model_create' 'feedback' %}" class="btn btn-primary">新增评价</a>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary">返回管理后台</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">提交角色</label>
+                <select name="role" class="form-select">
+                    <option value="">全部</option>
+                    {% for value, label in role_choices %}
+                        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">教师</label>
+                <select name="teacher" class="form-select">
+                    <option value="">全部教师</option>
+                    {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}" {% if teacher_filter|add:'' == teacher.id|add:'' %}selected{% endif %}>{{ teacher.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">课程</label>
+                <select name="course" class="form-select">
+                    <option value="">全部课程</option>
+                    {% for course in courses %}
+                        <option value="{{ course.id }}" {% if course_filter|add:'' == course.id|add:'' %}selected{% endif %}>{{ course.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary">筛选</button>
+                    <a href="{% url 'admin_panel:feedback_management' %}" class="btn btn-sm btn-outline-secondary">重置</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 10%;">提交人</th>
+                    <th style="width: 10%;">角色</th>
+                    <th style="width: 15%;">教师</th>
+                    <th style="width: 15%;">课程</th>
+                    <th style="width: 10%;">评分</th>
+                    <th style="width: 15%;">评价时间</th>
+                    <th>反馈内容</th>
+                    <th style="width: 8%;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for feedback in feedbacks %}
+                <tr>
+                    <td>{% if feedback.submitter %}{{ feedback.submitter.username }}{% else %}未记录{% endif %}</td>
+                    <td>{{ feedback.get_submitter_role_display }}</td>
+                    <td>{% if feedback.teacher %}{{ feedback.teacher.username }}{% else %}未指定{% endif %}</td>
+                    <td>{% if feedback.course %}{{ feedback.course.title }}{% else %}未关联{% endif %}</td>
+                    <td>{{ feedback.rating|default:'-' }}</td>
+                    <td>{{ feedback.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ feedback.content|default:'-'|linebreaksbr }}</td>
+                    <td>
+                        <div class="d-flex gap-2 align-items-center">
+                            <a href="{% url 'admin_panel:model_detail' 'feedback' feedback.id %}" class="btn btn-sm btn-outline-info">详情</a>
+                            <form method="post" action="{% url 'admin_panel:delete_feedback' feedback.id %}" onsubmit="return confirm('确定要删除这条评价吗？');" class="mb-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">暂无评价记录</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if feedbacks.has_other_pages %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% if feedbacks.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ feedbacks.previous_page_number }}&role={{ role_filter }}&teacher={{ teacher_filter }}&course={{ course_filter }}">上一页</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">第 {{ feedbacks.number }} / {{ feedbacks.paginator.num_pages }} 页</span></li>
+        {% if feedbacks.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ feedbacks.next_page_number }}&role={{ role_filter }}&teacher={{ teacher_filter }}&course={{ course_filter }}">下一页</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+

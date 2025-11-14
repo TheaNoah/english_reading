@@ -25,6 +25,7 @@ class Notification(models.Model):
     title = models.CharField('标题', max_length=200)
     content = models.TextField('内容')
     notification_type = models.CharField('类型', max_length=20, choices=TYPES)
+    link_url = models.URLField('关联链接', blank=True, null=True, help_text='点击通知跳转的URL')
     is_read = models.BooleanField('已读', default=False)
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     
@@ -33,6 +34,10 @@ class Notification(models.Model):
         verbose_name = '通知'
         verbose_name_plural = '通知'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'is_read']),
+            models.Index(fields=['user', '-created_at']),
+        ]
     
     def __str__(self):
         return f"{self.title} - {self.user.username}"

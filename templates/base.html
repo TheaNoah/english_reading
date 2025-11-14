@@ -42,64 +42,140 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'accounts:home' %}">首页</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'courses:list' %}">课程</a>
-                    </li>
                     {% if user.is_authenticated %}
-                        {% if user.role == 'student' %}
+                        <!-- 学生导航 -->
+                        {% if user.role == 'student' and not user.is_staff %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'assignments:list' %}">作业</a>
+                                <a class="nav-link" href="{% url 'accounts:home' %}">
+                                    <i class="bi bi-house"></i> 首页
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'payments:invoice_list' %}">订单</a>
-                            </li>
-                        {% elif user.role == 'parent' %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{% url 'accounts:link_student' %}">我的孩子</a>
+                                <a class="nav-link" href="{% url 'courses:my_enrolled' %}">
+                                    <i class="bi bi-book"></i> 我的课程
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'payments:invoice_list' %}">订单</a>
-                            </li>
-                        {% elif user.role == 'teacher' %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{% url 'assignments:list' %}">作业管理</a>
+                                <a class="nav-link" href="{% url 'assignments:list' %}">
+                                    <i class="bi bi-journal-check"></i> 我的作业
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'courses:my' %}">我的课程</a>
+                                <a class="nav-link" href="{% url 'assignments:progress' %}">
+                                    <i class="bi bi-graph-up"></i> 学习进度
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'courses:my_feedbacks' %}">
+                                    <i class="bi bi-star"></i> 评价教师
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'payments:invoice_list' %}">
+                                    <i class="bi bi-receipt"></i> 我的订单
+                                </a>
+                            </li>
+                        
+                        <!-- 家长导航 -->
+                        {% elif user.role == 'parent' and not user.is_staff %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'accounts:home' %}">
+                                    <i class="bi bi-house"></i> 首页
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'courses:parent_courses' %}">
+                                    <i class="bi bi-book"></i> 我的课程
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'accounts:link_student' %}">
+                                    <i class="bi bi-people"></i> 我的孩子
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'assignments:progress' %}">
+                                    <i class="bi bi-graph-up"></i> 学习进度
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'courses:my_feedbacks' %}">
+                                    <i class="bi bi-star"></i> 评价教师
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'payments:invoice_list' %}">
+                                    <i class="bi bi-credit-card"></i> 订单支付
+                                </a>
+                            </li>
+                        
+                        <!-- 教师导航 -->
+                        {% elif user.role == 'teacher' and not user.is_staff %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'accounts:home' %}">
+                                    <i class="bi bi-house"></i> 首页
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'courses:my' %}">
+                                    <i class="bi bi-book"></i> 我的课程
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'assignments:list' %}">
+                                    <i class="bi bi-journal-check"></i> 作业管理
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'courses:teacher_feedbacks' %}">
+                                    <i class="bi bi-star"></i> 我的评价
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'analytics:grade_statistics' %}">
+                                    <i class="bi bi-bar-chart"></i> 成绩统计
+                                </a>
                             </li>
                         {% endif %}
-                        {% if user.is_staff %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{% url 'analytics:finance' %}">财务统计</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{% url 'admin_panel:dashboard' %}">管理后台</a>
-                            </li>
-                        {% endif %}
+                        
+                        <!-- 通用：通知 -->
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'notifications:list' %}">
-                                通知 <i class="bi bi-bell"></i>
+                                <i class="bi bi-bell"></i>
                             </a>
                         </li>
+                        
+                        <!-- 用户菜单 -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
-                                {{ user.username }} <i class="bi bi-person-circle"></i>
+                                <i class="bi bi-person-circle"></i> {{ user.username }}
                             </a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">个人资料</a></li>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                    <i class="bi bi-person"></i> 个人资料
+                                </a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">退出</a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">
+                                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                                </a></li>
                             </ul>
                         </li>
                     {% else %}
+                        <!-- 未登录用户 -->
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'accounts:login' %}">登录</a>
+                            <a class="nav-link" href="{% url 'courses:list' %}">
+                                <i class="bi bi-book"></i> 浏览课程
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'accounts:register' %}">注册</a>
+                            <a class="nav-link" href="{% url 'accounts:login' %}">
+                                <i class="bi bi-box-arrow-in-right"></i> 登录
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:register' %}">
+                                <i class="bi bi-person-plus"></i> 注册
+                            </a>
                         </li>
                     {% endif %}
                 </ul>

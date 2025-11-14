@@ -12,12 +12,10 @@ class ResourceForm(forms.ModelForm):
         fields = [
             'title',
             'description',
-            'category',
             'resource_type',
             'file',
             'video_url',
             'course',
-            'is_public',
         ]
         widgets = {
             'title': forms.TextInput(attrs={
@@ -28,9 +26,6 @@ class ResourceForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 4,
                 'placeholder': '请输入资源描述（可选）'
-            }),
-            'category': forms.Select(attrs={
-                'class': 'form-select'
             }),
             'resource_type': forms.Select(attrs={
                 'class': 'form-select'
@@ -45,9 +40,6 @@ class ResourceForm(forms.ModelForm):
             }),
             'course': forms.Select(attrs={
                 'class': 'form-select'
-            }),
-            'is_public': forms.CheckboxInput(attrs={
-                'class': 'form-check-input'
             }),
         }
 

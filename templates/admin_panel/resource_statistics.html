@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}资源统计 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-bar-chart"></i> 资源统计</h2>
+
+<div class="card mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">总体统计</h5>
+    </div>
+    <div class="card-body text-center">
+        <h3>总资源数：{{ total_resources }}</h3>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">按类型统计</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>资源类型</th>
+                    <th>数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in type_stats %}
+                <tr>
+                    <td>{{ stat.resource_type }}</td>
+                    <td>{{ stat.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0">按课程统计（前10）</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>资源数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in course_stats %}
+                <tr>
+                    <td>{{ stat.course__title|default:'未关联课程' }}</td>
+                    <td>{{ stat.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-warning">
+        <h5 class="mb-0">按教师统计（前10）</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>教师</th>
+                    <th>上传数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in teacher_stats %}
+                <tr>
+                    <td>{{ stat.uploaded_by__username }}</td>
+                    <td>{{ stat.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-3">返回管理后台</a>
+{% endblock %}
+

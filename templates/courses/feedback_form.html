@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}评价教师 - {{ course.title }}{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-star"></i> 评价教师</h2>
+
+<div class="card mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">课程信息</h5>
+    </div>
+    <div class="card-body">
+        <p><strong>课程：</strong>{{ course.title }}</p>
+        <p><strong>教师：</strong>{{ course.teacher.username }}</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">请对该课程和教师进行评价</h5>
+    </div>
+    <div class="card-body">
+        {% if existing_feedback %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 您已于 {{ existing_feedback.created_at|date:"Y-m-d H:i" }} 提交过评价，可以重新提交修改
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label class="form-label">评分 <span class="text-danger">*</span></label>
+                <div class="btn-group w-100" role="group">
+                    {% for i in "12345" %}
+                        <input type="radio" class="btn-check" name="rating" id="rating{{ i }}" value="{{ i }}" {% if existing_feedback.rating == i|add:0 %}checked{% endif %} required>
+                        <label class="btn btn-outline-warning" for="rating{{ i }}">
+                            <i class="bi bi-star-fill"></i> {{ i }} 分
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="content" class="form-label">评价内容 <span class="text-danger">*</span></label>
+                <textarea name="content" id="content" class="form-control" rows="6" placeholder="请输入您的评价和建议..." required>{{ existing_feedback.content|default:'' }}</textarea>
+            </div>
+
+            <div class="d-grid mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-send"></i> 提交评价
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

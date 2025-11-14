@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}成绩统计 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">成绩统计</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="fw-bold text-muted">总成绩数</div>
+                <div class="display-6">{{ total_grades }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="fw-bold text-muted">优秀率 (≥90分)</div>
+                <div class="display-6 text-success">{{ excellent_rate|floatformat:1 }}%</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="fw-bold text-muted">通过率 (≥60分)</div>
+                <div class="display-6 text-primary">{{ pass_rate|floatformat:1 }}%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">课程平均成绩</div>
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>课程</th>
+                    <th class="text-end">平均分</th>
+                    <th class="text-end">成绩数量</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in course_avg %}
+                <tr>
+                    <td>{{ item.submission__assignment__course__title|default:'未命名课程' }}</td>
+                    <td class="text-end">{{ item.avg_score|floatformat:1 }}</td>
+                    <td class="text-end">{{ item.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted">暂无成绩数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-4">返回管理后台</a>
+{% endblock %}
+

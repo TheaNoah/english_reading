@@ -4,6 +4,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
+from django.db import models as dj_models
 from django.db.models import Q
 from django.core.paginator import Paginator
 from django.forms import modelform_factory
@@ -14,8 +15,9 @@ from accounts.models import User, StudentProfile, TeacherProfile, ParentStudentR
 from courses.models import Course, Enrollment, CourseSchedule
 from payments.models import Invoice, Transaction, CallbackLog
 from assignments.models import Assignment, Submission, Grade
-from materials.models import ResourceCategory, Resource
+from materials.models import Resource
 from notifications.models import Notification
+from .models import Feedback
 
 
 def admin_required(view_func):
@@ -30,7 +32,8 @@ MODEL_CONFIGS = {
         'list_display': ['username', 'email', 'role', 'phone', 'is_staff', 'is_active', 'created_at'],
         'list_filter': ['role', 'is_staff', 'is_active'],
         'search_fields': ['username', 'email', 'phone'],
-        'fields': ['username', 'email', 'first_name', 'last_name', 'role', 'phone', 'avatar', 'is_staff', 'is_active'],
+        'fields': ['username', 'email', 'first_name', 'last_name', 'role', 'phone', 'is_staff', 'is_active'],
+        'detail_fields': ['username', 'email', 'first_name', 'last_name', 'role', 'phone', 'is_staff', 'is_active', 'last_login', 'date_joined', 'created_at'],
     },
     'studentprofile': {
         'model': StudentProfile,
@@ -72,6 +75,7 @@ MODEL_CONFIGS = {
         'list_display': ['id', 'student', 'course', 'amount', 'status', 'gateway', 'created_at'],
         'list_filter': ['status', 'gateway'],
         'search_fields': ['student__username', 'course__title', 'out_trade_no'],
+        'detail_fields': ['student', 'buyer', 'course', 'amount', 'gateway', 'status', 'created_at', 'paid_at'],
     },
     'transaction': {
         'model': Transaction,
@@ -102,14 +106,10 @@ MODEL_CONFIGS = {
         'list_display': ['submission', 'score', 'graded_by', 'created_at'],
         'search_fields': ['submission__student__username'],
     },
-    'resourcecategory': {
-        'model': ResourceCategory,
-        'list_display': ['name', 'description'],
-    },
     'resource': {
         'model': Resource,
-        'list_display': ['title', 'category', 'resource_type', 'is_public', 'uploaded_by', 'created_at'],
-        'list_filter': ['resource_type', 'is_public', 'category'],
+        'list_display': ['title', 'resource_type', 'course', 'uploaded_by', 'created_at'],
+        'list_filter': ['resource_type'],
         'search_fields': ['title', 'description'],
     },
     'notification': {
@@ -118,7 +118,92 @@ MODEL_CONFIGS = {
         'list_filter': ['notification_type', 'is_read'],
         'search_fields': ['title', 'content'],
     },
+    'feedback': {
+        'model': Feedback,
+        'list_display': ['submitter', 'submitter_role', 'teacher', 'course', 'rating', 'created_at'],
+        'list_filter': ['submitter_role'],
+        'search_fields': ['submitter__username', 'teacher__username', 'course__title', 'content'],
+        'fields': ['submitter', 'submitter_role', 'teacher', 'course', 'rating', 'content'],
+        'detail_fields': ['submitter', 'submitter_role', 'teacher', 'course', 'rating', 'content', 'created_at'],
+    },
 }
+
+
+COLUMN_LABELS = {
+    'id': '编号',
+    'username': '用户名',
+    'email': '邮箱',
+    'role': '角色',
+    'phone': '手机号',
+    'is_staff': '管理员',
+    'is_active': '启用',
+    'created_at': '创建时间',
+    'user': '用户',
+    'grade': '年级',
+    'school': '学校',
+    'parent_phone': '家长电话',
+    'teaching_subjects': '授课科目',
+    'years_of_experience': '教龄',
+    'parent': '家长',
+    'student': '学生',
+    'relationship': '关系',
+    'title': '标题',
+    'course_code': '课程编号',
+    'teacher': '教师',
+    'grade_level': '年级段',
+    'difficulty': '难度',
+    'price': '价格',
+    'course': '课程',
+    'status': '状态',
+    'enrolled_at': '报名时间',
+    'invoice': '账单',
+    'payment_method': '支付方式',
+    'transaction_id': '交易号',
+    'gateway': '支付网关',
+    'amount': '金额',
+    'out_trade_no': '商户订单号',
+    'processed': '已处理',
+    'is_valid': '有效',
+    'due_date': '截止日期',
+    'total_points': '总分',
+    'assignment': '作业',
+    'submitted_at': '提交时间',
+    'submission': '提交记录',
+    'score': '成绩',
+    'graded_by': '评分教师',
+    'category': '分类',
+    'resource_type': '资源类型',
+    'uploaded_by': '上传人',
+    'notification_type': '通知类型',
+    'is_read': '已读',
+    'start_time': '开始时间',
+    'end_time': '结束时间',
+    'classroom': '教室',
+    'name': '名称',
+    'description': '描述',
+    'submitter': '提交用户',
+    'submitter_role': '提交角色',
+    'rating': '评分',
+    'content': '反馈内容',
+}
+
+
+@login_required
+@admin_required
+def send_reminders(request):
+    """手动触发发送提醒通知"""
+    if request.method == 'POST':
+        from django.core.management import call_command
+        from io import StringIO
+        
+        # 捕获命令输出
+        out = StringIO()
+        call_command('send_reminders', stdout=out)
+        result = out.getvalue()
+        
+        messages.success(request, f'提醒通知发送完成！{result}')
+    
+    return redirect('admin_panel:dashboard')
 
 
 @login_required
@@ -162,7 +247,7 @@ def admin_dashboard(request):
     
     # 待审核项目
     stats['pending_courses'] = Course.objects.filter(is_active=False).count()
-    stats['pending_resources'] = Resource.objects.filter(is_public=False).count()
+    stats['pending_resources'] = 0  # 资源审核功能已移除
     
     return render(request, 'admin_panel/dashboard.html', {'stats': stats})
 
@@ -193,6 +278,41 @@ def model_list(request, model_name):
     if filter_field and filter_value:
         queryset = queryset.filter(**{filter_field: filter_value})
     
+    # 额外筛选（针对资源等）
+    extra_filters = []
+    if model_name == 'resource':
+        course_id = request.GET.get('course', '')
+        teacher_id = request.GET.get('teacher', '')
+        resource_type = request.GET.get('resource_type', '')
+        
+        if course_id:
+            queryset = queryset.filter(course_id=course_id)
+        if teacher_id:
+            queryset = queryset.filter(uploaded_by_id=teacher_id)
+        if resource_type:
+            queryset = queryset.filter(resource_type=resource_type)
+        
+        extra_filters = [
+            {
+                'name': 'course',
+                'label': '课程',
+                'choices': [{'value': str(course.id), 'label': course.title} for course in Course.objects.order_by('title')],
+                'selected': course_id,
+            },
+            {
+                'name': 'teacher',
+                'label': '教师',
+                'choices': [{'value': str(teacher.id), 'label': teacher.username} for teacher in User.objects.filter(role='teacher').order_by('username')],
+                'selected': teacher_id,
+            },
+            {
+                'name': 'resource_type',
+                'label': '资源类型',
+                'choices': [{'value': value, 'label': label} for value, label in Resource.RESOURCE_TYPES],
+                'selected': resource_type,
+            },
+        ]
+    
     # 排序
     order_by = request.GET.get('order_by', '-id')
     if order_by:
@@ -211,6 +331,17 @@ def model_list(request, model_name):
             if hasattr(field, 'choices') and field.choices:
                 filter_options[field_name] = field.choices
     
+    column_labels = config.get('field_labels', {})
+    columns = []
+    for field_name in config['list_display']:
+        label = column_labels.get(field_name, COLUMN_LABELS.get(field_name, field_name.title()))
+        columns.append({'name': field_name, 'label': label})
+    
+    query_params = request.GET.copy()
+    if 'page' in query_params:
+        query_params.pop('page')
+    base_query = query_params.urlencode()
+    
     context = {
         'model_name': model_name,
         'model_verbose': model._meta.verbose_name,
@@ -220,6 +351,10 @@ def model_list(request, model_name):
         'filter_options': filter_options,
         'filter_field': filter_field,
         'filter_value': filter_value,
+        'columns': columns,
+        'extra_filters': extra_filters,
+        'base_query': base_query,
+        'column_labels': COLUMN_LABELS,
     }
     return render(request, 'admin_panel/list.html', context)
 
@@ -337,11 +472,59 @@ def model_detail(request, model_name, pk):
     model = config['model']
     obj = get_object_or_404(model, pk=pk)
     
+    # 详情字段
+    detail_fields = config.get('detail_fields')
+    if not detail_fields:
+        detail_fields = [f.name for f in model._meta.fields if f.name != 'id']
+
+    fields = []
+    for field_name in detail_fields:
+        try:
+            field = model._meta.get_field(field_name)
+        except Exception:
+            continue
+
+        if getattr(field, 'auto_created', False) and not field.concrete:
+            continue
+
+        raw_value = getattr(obj, field_name, None)
+        display_value = ''
+        is_image = isinstance(field, dj_models.ImageField)
+        is_file = isinstance(field, dj_models.FileField) and not is_image
+        file_url = ''
+
+        if field.choices:
+            display_value = getattr(obj, f'get_{field_name}_display')()
+        elif isinstance(field, dj_models.DateTimeField):
+            display_value = raw_value.strftime('%Y-%m-%d %H:%M') if raw_value else ''
+        elif isinstance(field, dj_models.DateField):
+            display_value = raw_value.strftime('%Y-%m-%d') if raw_value else ''
+        elif isinstance(field, dj_models.BooleanField):
+            display_value = '是' if raw_value else '否'
+        elif isinstance(field, dj_models.ForeignKey):
+            display_value = str(raw_value) if raw_value else ''
+        elif isinstance(field, dj_models.ImageField):
+            file_url = raw_value.url if raw_value else ''
+        elif isinstance(field, dj_models.FileField):
+            file_url = raw_value.url if raw_value else ''
+            display_value = raw_value.name if raw_value else ''
+        else:
+            display_value = raw_value if raw_value not in (None, '') else ''
+
+        fields.append({
+            'name': field_name,
+            'label': field.verbose_name,
+            'value': display_value,
+            'is_image': is_image and bool(file_url),
+            'is_file': is_file and bool(file_url),
+            'file_url': file_url,
+        })
+
     context = {
         'model_name': model_name,
         'model_verbose': model._meta.verbose_name,
         'object': obj,
-        'config': config,
+        'fields': fields,
     }
     return render(request, 'admin_panel/detail.html', context)
 
@@ -516,8 +699,8 @@ def export_enrollments(request):
 @login_required
 @admin_required
 def resource_approval(request):
-    """资源审核"""
-    resources = Resource.objects.filter(is_public=False).order_by('-created_at')
+    """资源审核 - 功能已移除，显示所有资源"""
+    resources = Resource.objects.all().order_by('-created_at')
     
     search = request.GET.get('search', '')
     resource_type = request.GET.get('type', '')
@@ -542,12 +725,11 @@ def resource_approval(request):
 @login_required
 @admin_required
 def approve_resource(request, pk):
-    """批准资源"""
+    """批准资源 - 功能已移除"""
     resource = get_object_or_404(Resource, pk=pk)
     if request.method == 'POST':
-        resource.is_public = True
-        resource.save()
-        messages.success(request, f'资源 {resource.title} 已批准')
+        # 资源审核功能已移除，直接返回成功消息
+        messages.success(request, f'资源 {resource.title} 操作完成')
     return redirect('admin_panel:resource_approval')
 
 
@@ -979,10 +1161,31 @@ def notification_bulk(request):
 @admin_required
 def feedback_management(request):
     """评价管理"""
-    # 注意：如果还没有Feedback模型，这里需要先创建
-    # 暂时返回一个占位页面
+    feedbacks = Feedback.objects.select_related('submitter', 'teacher', 'course').order_by('-created_at')
+
+    role_filter = request.GET.get('role', '')
+    teacher_filter = request.GET.get('teacher', '')
+    course_filter = request.GET.get('course', '')
+
+    if role_filter:
+        feedbacks = feedbacks.filter(submitter_role=role_filter)
+    if teacher_filter:
+        feedbacks = feedbacks.filter(teacher_id=teacher_filter)
+    if course_filter:
+        feedbacks = feedbacks.filter(course_id=course_filter)
+
+    paginator = Paginator(feedbacks, 20)
+    page = request.GET.get('page', 1)
+    feedback_page = paginator.get_page(page)
+
     context = {
-        'message': '评价功能待实现',
+        'feedbacks': feedback_page,
+        'role_filter': role_filter,
+        'teacher_filter': teacher_filter,
+        'course_filter': course_filter,
+        'teachers': User.objects.filter(role='teacher').order_by('username'),
+        'courses': Course.objects.all().order_by('title'),
+        'role_choices': Feedback.ROLE_CHOICES,
     }
     return render(request, 'admin_panel/feedback_management.html', context)
 
@@ -991,8 +1194,12 @@ def feedback_management(request):
 @admin_required
 def delete_feedback(request, pk):
     """删除评价"""
-    # 待实现
-    messages.info(request, '功能待实现')
+    feedback = get_object_or_404(Feedback, pk=pk)
+    if request.method == 'POST':
+        feedback.delete()
+        messages.success(request, '评价已删除')
+    else:
+        messages.error(request, '请使用删除按钮删除评价')
     return redirect('admin_panel:feedback_management')
 
 

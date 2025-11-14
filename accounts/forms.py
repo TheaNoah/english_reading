@@ -14,28 +14,40 @@ class UserRegistrationForm(forms.ModelForm):
     """用户注册表单"""
     password1 = forms.CharField(
         label='密码',
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
         help_text='至少8个字符'
     )
     password2 = forms.CharField(
         label='确认密码',
-        widget=forms.PasswordInput
+        widget=forms.PasswordInput(attrs={'class': 'form-control'})
     )
     
     class Meta:
         model = User
-        fields = ['username', 'role', 'phone']
+        fields = ['username', 'email', 'role', 'phone']
         labels = {
             'username': '用户名',
+            'email': '邮箱',
             'role': '角色',
             'phone': '手机号',
+        }
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': '可选，用于找回密码'}),
+            'role': forms.Select(attrs={'class': 'form-select'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '可选'}),
         }
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # 邮箱和手机号设为非必填
+        self.fields['email'].required = False
+        self.fields['phone'].required = False
+        
         self.helper = FormHelper()
         self.helper.layout = Layout(
             'username',
+            'email',
             'role',
             'phone',
             'password1',

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}财务报表 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">财务报表</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-auto">
+                <label class="visually-hidden" for="daysInput">统计天数</label>
+                <input type="number" min="1" name="days" id="daysInput" value="{{ days }}" class="form-control">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">更新</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">近 {{ days }} 天收入</h5>
+                <p class="display-6 text-success">¥{{ total_revenue|floatformat:2 }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">未支付账单</h5>
+                <p class="display-6 text-warning">{{ unpaid_invoices|length }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">支付方式数量</h5>
+                <p class="display-6 text-info">{{ payment_method_stats|length }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">课程收入汇总</div>
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>课程</th>
+                    <th class="text-end">收入</th>
+                    <th class="text-end">订单数</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in course_revenue %}
+                <tr>
+                    <td>{{ item.course__title|default:'未关联课程' }}</td>
+                    <td class="text-end">¥{{ item.revenue|floatformat:2 }}</td>
+                    <td class="text-end">{{ item.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted">暂无收入数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">支付方式统计</div>
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>支付方式</th>
+                    <th class="text-end">交易数</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in payment_method_stats %}
+                <tr>
+                    <td>{{ item.payment_method|default:'-' }}</td>
+                    <td class="text-end">{{ item.count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center text-muted">暂无支付记录</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">未支付账单（最多 20 条）</div>
+    <div class="card-body table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>学生</th>
+                    <th>课程</th>
+                    <th class="text-end">金额</th>
+                    <th>状态</th>
+                    <th>创建时间</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in unpaid_invoices %}
+                <tr>
+                    <td>{{ invoice.student.username|default:'-' }}</td>
+                    <td>{{ invoice.course.title|default:'-' }}</td>
+                    <td class="text-end">¥{{ invoice.amount|floatformat:2 }}</td>
+                    <td>{{ invoice.get_status_display }}</td>
+                    <td>{{ invoice.created_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted">暂无未支付账单</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-4">返回管理后台</a>
+{% endblock %}
+

@@ -9,6 +9,7 @@ app_name = 'admin_panel'
 urlpatterns = [
     # 仪表板
     path('', views.admin_dashboard, name='dashboard'),
+    path('send-reminders/', views.send_reminders, name='send_reminders'),
     
     # 一、用户注册与权限管理（必须在通用路由之前）
     path('users/management/', views.user_management, name='user_management'),

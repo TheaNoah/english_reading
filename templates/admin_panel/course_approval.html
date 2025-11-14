@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}课程审核 - 管理后台{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-check-circle"></i> 课程审核</h2>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-10">
+                <input type="text" name="search" class="form-control" placeholder="搜索课程名称或编号..." value="{{ search }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">搜索</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>课程编号</th>
+                    <th>教师</th>
+                    <th>年级</th>
+                    <th>价格</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for course in courses %}
+                <tr>
+                    <td>{{ course.title }}</td>
+                    <td>{{ course.course_code|default:'-' }}</td>
+                    <td>{{ course.teacher.username }}</td>
+                    <td>{{ course.get_grade_level_display }}</td>
+                    <td>¥{{ course.price }}</td>
+                    <td>{{ course.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'admin_panel:approve_course' course.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-success">批准</button>
+                        </form>
+                        <form method="post" action="{% url 'admin_panel:reject_course' course.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger">拒绝</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center">暂无待审核课程</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if courses.has_other_pages %}
+        <nav>
+            <ul class="pagination">
+                {% if courses.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ courses.previous_page_number }}">上一页</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">第 {{ courses.number }} / {{ courses.paginator.num_pages }} 页</span></li>
+                {% if courses.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ courses.next_page_number }}">下一页</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary mt-3">返回管理后台</a>
+{% endblock %}
+

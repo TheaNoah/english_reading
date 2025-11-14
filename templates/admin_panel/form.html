@@ -10,12 +10,21 @@
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {{ form.as_p }}
-            <button type="submit" class="btn btn-primary">保存</button>
-            <a href="{% url 'admin_panel:model_list' model_name %}" class="btn btn-secondary">取消</a>
+            <div class="d-grid mt-3">
+                <button type="submit" class="btn btn-primary btn-lg">保存</button>
+            </div>
         </form>
     </div>
 </div>
 {% endblock %}
+
+
+
+
+
+
+
+
 
 
 

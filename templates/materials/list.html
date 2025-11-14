@@ -6,56 +6,81 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>教学资源</h2>
     {% if user.is_authenticated and user.role == 'teacher' %}
-        <a href="{% url 'materials:upload' %}" class="btn btn-primary">上传资源</a>
+        <a href="{% url 'materials:upload' %}" class="btn btn-primary">
+            <i class="bi bi-upload"></i> 上传资源
+        </a>
     {% endif %}
-  </div>
+</div>
+
+{% if not user.is_authenticated %}
+    <div class="alert alert-warning">请登录后查看已购买课程的资源。</div>
+{% endif %}
 
 <!-- 筛选表单 -->
+{% if user.is_authenticated %}
 <div class="card mb-4">
     <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-4">
-                <input type="text" name="course" class="form-control" placeholder="按课程ID筛选" value="{{ course_id }}">
-            </div>
-            <div class="col-md-4">
-                <input type="text" name="teacher" class="form-control" placeholder="按教师ID筛选" value="{{ teacher_id }}">
-            </div>
-            <div class="col-md-3">
-                <select name="type" class="form-select">
-                    <option value="">全部类型</option>
-                    <option value="pdf" {% if rtype == 'pdf' %}selected{% endif %}>PDF</option>
-                    <option value="word" {% if rtype == 'word' %}selected{% endif %}>Word</option>
-                    <option value="video" {% if rtype == 'video' %}selected{% endif %}>视频</option>
-                    <option value="image" {% if rtype == 'image' %}selected{% endif %}>图片</option>
-                    <option value="other" {% if rtype == 'other' %}selected{% endif %}>其他</option>
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label text-muted mb-1">课程</label>
+                <select name="course" class="form-select">
+                    <option value="">全部课程</option>
+                    {% for course in available_courses %}
+                        <option value="{{ course.id }}" {% if course_id|stringformat:"s" == course.id|stringformat:"s" %}selected{% endif %}>
+                            {{ course.title }}
+                        </option>
+                    {% endfor %}
                 </select>
             </div>
-            <div class="col-md-1">
-                <button type="submit" class="btn btn-primary w-100">筛选</button>
+            <div class="col-md-4">
+                <label class="form-label text-muted mb-1">资源类型</label>
+                <select name="type" class="form-select">
+                    <option value="">全部类型</option>
+                    {% for value,label in resource_type_choices %}
+                        <option value="{{ value }}" {% if rtype == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-filter"></i> 筛选
+                </button>
             </div>
         </form>
     </div>
 </div>
+{% endif %}
 
 <div class="row">
     {% for resource in resources %}
     <div class="col-md-4 mb-3">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">{{ resource.title }}</h5>
-                <p class="card-text">{{ resource.description|truncatewords:20 }}</p>
-                <p class="text-muted"><small>{{ resource.get_resource_type_display }}</small></p>
-                {% if resource.file %}
-                    <a href="{{ resource.file.url }}" class="btn btn-sm btn-primary" target="_blank">下载</a>
-                {% elif resource.video_url %}
-                    <a href="{{ resource.video_url }}" class="btn btn-sm btn-primary" target="_blank">观看</a>
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">{{ resource.title }}</h5>
+                    <span class="badge bg-primary">{{ resource.get_resource_type_display }}</span>
+                </div>
+                {% if resource.description %}
+                <p class="card-text text-muted small flex-grow-1">{{ resource.description|truncatewords:25 }}</p>
                 {% endif %}
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <small class="text-muted">{{ resource.created_at|date:"Y-m-d" }}</small>
+                    {% if resource.file %}
+                        <a href="{% url 'materials:download' resource.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-download"></i> 下载
+                        </a>
+                    {% elif resource.video_url %}
+                        <a href="{{ resource.video_url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="bi bi-play-circle"></i> 观看
+                        </a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
     {% empty %}
     <div class="col-12">
-        <div class="alert alert-info">暂无资源</div>
+        <div class="alert alert-info mb-0">暂无资源，请在课程详情页购买对应课程后再试。</div>
     </div>
     {% endfor %}
 </div>

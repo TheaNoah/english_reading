@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load admin_tags %}
 
 {% block title %}{{ model_verbose }}管理 - 中小学生课外英语阅读馆{% endblock %}
 
@@ -11,27 +12,39 @@
 <!-- 搜索和筛选 -->
 <div class="card mb-3">
     <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-4">
+        <form method="get" class="row g-3 align-items-center">
+            <div class="col-md-3">
                 <input type="text" name="search" class="form-control" placeholder="搜索..." value="{{ search }}">
             </div>
+            {% for extra in extra_filters %}
+            <div class="col-md-2">
+                <select name="{{ extra.name }}" class="form-select">
+                    <option value="">全部{{ extra.label }}</option>
+                    {% for choice in extra.choices %}
+                        <option value="{{ choice.value }}" {% if choice.value|stringformat:"s" == extra.selected|stringformat:"s" %}selected{% endif %}>{{ choice.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
             {% if filter_options %}
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <select name="filter" class="form-select">
-                    <option value="">全部</option>
+                    <option value="">选择字段</option>
                     {% for field_name, choices in filter_options.items %}
-                        {% for value, label in choices %}
-                            <option value="{{ field_name }}" {% if filter_field == field_name %}selected{% endif %}>{{ label }}</option>
+                        {% for column in columns %}
+                            {% if column.name == field_name %}
+                                <option value="{{ field_name }}" {% if filter_field == field_name %}selected{% endif %}>{{ column.label }}</option>
+                            {% endif %}
                         {% endfor %}
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-3">
-                <input type="text" name="value" class="form-control" placeholder="筛选值" value="{{ filter_value }}">
+            <div class="col-md-2">
+                <input type="text" name="value" class="form-control" placeholder="筛选值" value="{{ filter_value|default:'' }}">
             </div>
             {% endif %}
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">搜索</button>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-sm btn-primary">搜索</button>
             </div>
         </form>
     </div>
@@ -43,8 +56,8 @@
         <table class="table table-striped">
             <thead>
                 <tr>
-                    {% for field_name in config.list_display %}
-                        <th>{{ field_name|title }}</th>
+                    {% for column in columns %}
+                        <th>{{ column.label }}</th>
                     {% endfor %}
                     <th>操作</th>
                 </tr>
@@ -52,7 +65,8 @@
             <tbody>
                 {% for obj in objects %}
                 <tr>
-                    {% for field_name in config.list_display %}
+                    {% for column in columns %}
+                        {% with field_name=column.name %}
                         <td>
                             {% if field_name == 'id' %}
                                 {{ obj.id }}
@@ -85,7 +99,7 @@
                             {% elif field_name == 'amount' %}
                                 ¥{{ obj.amount }}
                             {% elif field_name == 'gateway' %}
-                                {{ obj.gateway|default:'' }}
+                                {{ obj.get_gateway_display|default:'' }}
                             {% elif field_name == 'created_at' %}
                                 {{ obj.created_at|date:"Y-m-d H:i" }}
                             {% elif field_name == 'enrolled_at' %}
@@ -150,10 +164,19 @@
                                 {{ obj.get_notification_type_display|default:obj.notification_type }}
                             {% elif field_name == 'is_read' %}
                                 {% if obj.is_read %}是{% else %}否{% endif %}
+                            {% elif field_name == 'submitter' %}
+                                {% if obj.submitter %}{{ obj.submitter.username }}{% else %}-{% endif %}
+                            {% elif field_name == 'submitter_role' %}
+                                {{ obj.get_submitter_role_display|default:obj.submitter_role }}
+                            {% elif field_name == 'rating' %}
+                                {{ obj.rating|default:'-' }}
+                            {% elif field_name == 'content' %}
+                                {{ obj.content|truncatechars:50 }}
                             {% else %}
                                 {{ obj|default:'' }}
                             {% endif %}
                         </td>
+                        {% endwith %}
                     {% endfor %}
                     <td>
                         <a href="{% url 'admin_panel:model_detail' model_name obj.id %}" class="btn btn-sm btn-outline-primary">详情</a>
@@ -174,11 +197,15 @@
         <nav>
             <ul class="pagination">
                 {% if objects.has_previous %}
-                    <li class="page-item"><a class="page-link" href="?page={{ objects.previous_page_number }}">上一页</a></li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ objects.previous_page_number }}">上一页</a>
+                    </li>
                 {% endif %}
                 <li class="page-item disabled"><span class="page-link">第 {{ objects.number }} / {{ objects.paginator.num_pages }} 页</span></li>
                 {% if objects.has_next %}
-                    <li class="page-item"><a class="page-link" href="?page={{ objects.next_page_number }}">下一页</a></li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ objects.next_page_number }}">下一页</a>
+                    </li>
                 {% endif %}
             </ul>
         </nav>

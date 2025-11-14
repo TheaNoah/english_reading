@@ -2,50 +2,128 @@
 
 {% block title %}订单列表 - 中小学生课外英语阅读馆{% endblock %}
 
-{% block content %}
-<h2>订单列表</h2>
+{% block extra_css %}
+<style>
+    .invoice-card {
+        border: 1px solid #eef2f6;
+        border-radius: 12px;
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .invoice-card:hover {
+        box-shadow: 0 10px 30px rgba(31, 45, 61, 0.08);
+        transform: translateY(-2px);
+    }
+    .invoice-amount {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: #0d6efd;
+    }
+    .invoice-actions .btn {
+        min-width: 110px;
+    }
+</style>
+{% endblock %}
 
-<div class="row">
-    {% for invoice in invoices %}
-    <div class="col-12 mb-3">
-        <div class="card">
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-receipt-cutoff"></i> 我的订单</h2>
+    <span class="text-muted">共 {{ invoices|length }} 笔</span>
+</div>
+
+{% if invoices %}
+    <div class="d-flex flex-column gap-3">
+        {% for invoice in invoices %}
+        <div class="invoice-card card shadow-sm">
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h5>订单 #{{ invoice.id }}</h5>
-                        <p>{{ invoice.course.title }}</p>
-                        <a href="{% url 'payments:invoice_detail' invoice.id %}" class="btn btn-sm btn-outline-secondary">详情</a>
+                <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h5 class="mb-0">订单 #{{ invoice.id }}</h5>
+                            <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'pending' %}warning text-dark{% else %}secondary{% endif %}">
+                                {{ invoice.get_status_display }}
+                            </span>
+                        </div>
+                        <div class="text-muted small">
+                            <div><i class="bi bi-book"></i> 课程：{{ invoice.course.title }}</div>
+                            <div><i class="bi bi-person"></i> 学生：{{ invoice.student.username }}</div>
+                            <div><i class="bi bi-clock-history"></i> 下单时间：{{ invoice.created_at|date:"Y-m-d H:i" }}</div>
+                        </div>
                     </div>
-                    <div class="col-md-3">
-                        <p class="text-primary mb-1"><strong>¥{{ invoice.amount }}</strong></p>
+                    <div class="text-lg-end">
+                        <div class="invoice-amount">¥{{ invoice.amount }}</div>
                         {% if invoice.out_trade_no %}
-                        <small class="text-muted">单号: {{ invoice.out_trade_no }}</small>
+                            <div class="text-muted small">单号：{{ invoice.out_trade_no }}</div>
                         {% endif %}
                     </div>
-                    <div class="col-md-3 d-flex align-items-center gap-2">
-                        <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'pending' %}warning{% else %}secondary{% endif %}">
-                            {{ invoice.get_status_display }}
-                        </span>
-                        {% if user.is_authenticated and user.role == 'student' %}
-                            {% if invoice.status == 'pending' %}
-                                <a href="{% url 'payments:pay_invoice' invoice.id %}" class="btn btn-sm btn-primary">模拟支付</a>
-                                <a href="{% url 'payments:cancel_invoice' invoice.id %}" class="btn btn-sm btn-outline-danger">取消</a>
-                                <a href="{% url 'payments:create_trade' invoice.id %}?gateway=alipay" class="btn btn-sm btn-outline-secondary">支付宝下单</a>
-                                <a href="{% url 'payments:create_trade' invoice.id %}?gateway=wechat" class="btn btn-sm btn-outline-secondary">微信下单</a>
-                                <a href="{% url 'payments:pay_page' invoice.id %}" class="btn btn-sm btn-outline-primary">扫码支付页</a>
-                            {% elif invoice.status == 'paid' %}
-                                <a href="{% url 'payments:refund_invoice' invoice.id %}" class="btn btn-sm btn-outline-warning">申请退款</a>
-                            {% endif %}
-                        {% endif %}
-                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3 invoice-actions">
+                    <a href="{% url 'payments:invoice_detail' invoice.id %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-eye"></i> 查看详情
+                    </a>
+                    {% if invoice.status == 'pending' %}
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#paymentModal{{ invoice.id }}">
+                            <i class="bi bi-credit-card"></i> 立即支付
+                        </button>
+                        <a href="{% url 'payments:cancel_invoice' invoice.id %}" class="btn btn-outline-danger ms-lg-auto">
+                            <i class="bi bi-x-circle"></i> 取消订单
+                        </a>
+                    {% elif invoice.status == 'paid' %}
+                        <a href="{% url 'payments:refund_invoice' invoice.id %}" class="btn btn-outline-warning">
+                            <i class="bi bi-arrow-counterclockwise"></i> 申请退款
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        暂无订单记录。前往课程列表，为孩子选择适合的课程吧。
+    </div>
+{% endif %}
+
+<!-- 支付方式选择弹框 -->
+{% for invoice in invoices %}
+{% if invoice.status == 'pending' %}
+<div class="modal fade" id="paymentModal{{ invoice.id }}" tabindex="-1" aria-labelledby="paymentModalLabel{{ invoice.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title" id="paymentModalLabel{{ invoice.id }}">
+                    <i class="bi bi-credit-card me-2"></i>选择支付方式
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3">
+                <div class="text-center mb-4">
+                    <h3 class="text-primary mb-2">¥{{ invoice.amount }}</h3>
+                    <p class="text-muted mb-0">{{ invoice.course.title }}</p>
+                    <small class="text-muted">学生：{{ invoice.student.username }}</small>
+                </div>
+                <div class="d-grid gap-3">
+                    <form method="post" action="{% url 'payments:pay_invoice' invoice.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="payment_method" value="wechat">
+                        <button type="submit" class="btn btn-success btn-lg w-100 py-3">
+                            <i class="bi bi-wechat me-2" style="font-size: 1.5rem;"></i>
+                            <span class="fs-5">微信支付</span>
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'payments:pay_invoice' invoice.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="payment_method" value="alipay">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 py-3">
+                            <i class="bi bi-alipay me-2" style="font-size: 1.5rem;"></i>
+                            <span class="fs-5">支付宝</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
-    {% empty %}
-    <div class="col-12">
-        <div class="alert alert-info">暂无订单</div>
-    </div>
-    {% endfor %}
 </div>
+{% endif %}
+{% endfor %}
 {% endblock %}

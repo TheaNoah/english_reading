@@ -18,7 +18,7 @@
     <div class="alert alert-info">
         <h4><i class="bi bi-person-check"></i> 欢迎，{{ user.username }}！</h4>
         <p>您是 <strong>学生</strong>，可以查看课程、提交作业、查看成绩。</p>
-        <a href="{% url 'courses:list' %}" class="btn btn-primary">浏览课程</a>
+        <a href="{% url 'courses:my_enrolled' %}" class="btn btn-primary">我的课程</a>
         <a href="{% url 'assignments:list' %}" class="btn btn-outline-primary">我的作业</a>
     </div>
     {% elif user.role == 'parent' %}
@@ -26,7 +26,7 @@
         <h4><i class="bi bi-people"></i> 欢迎，{{ user.username }}！</h4>
         <p>您是 <strong>家长</strong>，可以关联孩子、查看孩子的学习情况。</p>
         <a href="{% url 'accounts:link_student' %}" class="btn btn-success">我的孩子</a>
-        <a href="{% url 'courses:list' %}" class="btn btn-outline-success">浏览课程</a>
+        <a href="{% url 'assignments:progress' %}" class="btn btn-outline-success">学习进度</a>
     </div>
     {% elif user.role == 'teacher' %}
     <div class="alert alert-warning">
